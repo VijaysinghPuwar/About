@@ -5,7 +5,9 @@ import { PROJECTS as projects, type PortfolioProject } from '@/lib/projects';
 import { findSkill, countProjectsUsing } from '@/lib/skills';
 import { emitFilterSkill, emitOpenProject, onOpenPalette, scrollToSection } from '@/lib/portfolio-events';
 import { lockScroll } from '@/lib/scroll-lock';
+import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
+import { loginHref } from '@/lib/auth-redirect';
 import { GITHUB_URL, LINKEDIN_URL } from '@/lib/profile';
 import { isSoundMuted, setSoundMuted } from '@/lib/theme-transition';
 import { isReducedMotion, setReducedMotion } from '@/lib/motion';
@@ -35,13 +37,15 @@ interface BuildContext {
   projects: PortfolioProject[];
   isPentest: boolean;
   toggleTheme: () => void;
+  signedIn: boolean;
+  signOut: () => Promise<void>;
 }
 
 /* Skills the palette offers. Their aliases come from the shared catalogue in
    src/lib/skills.ts, so the count and the filter match the skills section. */
 const TRACKED_SKILLS = ['Python', 'PowerShell', 'TypeScript', 'Rust', 'Go', 'C# / .NET', 'Java / Spring Boot', 'AWS', 'Linux', 'Nmap'];
 
-function buildCommands({ go, goSection, onHome, projects, isPentest, toggleTheme }: BuildContext): Command[] {
+function buildCommands({ go, goSection, onHome, projects, isPentest, toggleTheme, signedIn, signOut }: BuildContext): Command[] {
   const nav: Command[] = [
     // Named as the navigation bar names them. They used to read "Projects" and
     // "Experience" for the sections the bar calls Work and Journey, and
@@ -80,6 +84,9 @@ function buildCommands({ go, goSection, onHome, projects, isPentest, toggleTheme
       keywords: 'theme mode security pentest defense offense red green',
       action: toggleTheme,
     },
+    signedIn
+      ? { category: 'Actions', label: 'Sign out', keywords: 'log out logout account', action: () => { void signOut(); } }
+      : { category: 'Actions', label: 'Sign in', hint: 'To read the books', keywords: 'log in login account register sign up google email', action: () => go(loginHref()) },
     // The theme switch is the only thing on the site that makes a sound, and a
     // portfolio that cannot be silenced is a portfolio nobody opens twice. The
     // preference lives in localStorage, so it survives the reload.
@@ -156,6 +163,8 @@ export function CommandPalette() {
   const { pathname } = useLocation();
   const onHome = pathname === '/';
   const { isPentest, toggleTheme } = useTheme();
+  const { user, signOut } = useAuth();
+  const signedIn = !!user;
 
   const commands = useMemo(
     () => buildCommands({
@@ -168,8 +177,10 @@ export function CommandPalette() {
       projects,
       isPentest,
       toggleTheme,
+      signedIn,
+      signOut,
     }),
-    [navigate, onHome, isPentest, toggleTheme],
+    [navigate, onHome, isPentest, toggleTheme, signedIn, signOut],
   );
 
   const filtered = useMemo(() => {

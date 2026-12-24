@@ -108,7 +108,7 @@ check('footer section link from another page lands on the section', st.p === '/#
 await page.goto(BASE + '/', { settle: 800 }); await page.key('Escape'); await sleep(300);
 await page.key('k', { modifiers: 2 }); await sleep(500);
 check('palette opens on Ctrl+K', await page.eval(`!!document.querySelector('[aria-label="Command palette"]')`));
-for (const q of ['journey', 'capabilities', 'work', 'résumé', 'environment', 'pentest', 'contact', 'email']) {
+for (const q of ['journey', 'capabilities', 'work', 'résumé', 'environment', 'pentest', 'contact', 'email', 'login', 'sign in']) {
   await page.eval(`(() => { const i = document.querySelector('[aria-label="Search commands"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(q)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(200);
   const n = await page.eval(`document.querySelectorAll('[aria-label="Command palette"] [data-idx]').length`);
@@ -171,6 +171,53 @@ for (const [w, h, mobile] of [[320, 568, true], [375, 812, true], [768, 1024, tr
   await page.goto(BASE + '/', { settle: 800 }); await page.key('Escape');
   const cut = await page.eval(`[...document.querySelectorAll('#projects article p')].filter(p => p.scrollHeight > p.clientHeight + 1 || p.innerText.trim().endsWith('…')).map(p => p.innerText.slice(0, 50))`);
   check(`project cards @${w}: descriptions and results are shown in full`, cut.length === 0, JSON.stringify(cut));
+  await page.close();
+}
+
+// ── the bar fits: nothing past the page margin, nothing on top of anything
+//    else, no control squeezed. Either side of each width where it changes.
+for (const [w, mobile] of [[320, true], [375, true], [640, true], [979, false], [980, false], [1024, false], [1079, false], [1080, false], [1440, false]]) {
+  page = await Page.open();
+  await page.viewport({ width: w, height: 800, dpr: 1, mobile });
+  for (const route of ['/', '/videos']) {
+    await page.goto(BASE + route, { settle: 700 });
+    const row = await page.eval(`(() => {
+      const row = document.querySelector('nav > div'), cs = getComputedStyle(row), box = row.getBoundingClientRect();
+      const parts = [...row.querySelectorAll('a, button')].filter(e => e.getBoundingClientRect().width > 0).map(e => {
+        // The words, not the padding round them: that is what has to line up.
+        const r = e.getBoundingClientRect(), s = getComputedStyle(e), plain = s.borderRightWidth === '0px';
+        return { t: e.innerText.trim().split('\\n')[0] || e.getAttribute('aria-label'), l: r.left, r: r.right, end: r.right - (plain ? parseFloat(s.paddingRight) : 0), w: r.width, h: r.height };
+      });
+      return { right: box.right - parseFloat(cs.paddingRight), parts };
+    })()`);
+    const over = row.parts.filter(b => b.end > row.right + 1).map(b => b.t);
+    const clash = row.parts.slice(1).filter((b, i) => b.l < row.parts[i].r - 0.5).map(b => b.t);
+    const menu = row.parts.find(b => /navigation menu/.test(b.t));
+    check(`bar @${w} ${route}: fits`, row.parts.length > 2 && !over.length && !clash.length && (!menu || (menu.w >= 44 && menu.h >= 44)), JSON.stringify({ over, clash, menu }));
+  }
+  await page.close();
+}
+
+// ── the ring beside the certification in progress turns while it can be seen,
+//    and only then
+for (const [name, viewport] of [['desktop', { width: 1440, height: 900, dpr: 1 }], ['phone', { width: 375, height: 812, dpr: 2, mobile: true }]]) {
+  page = await Page.open();
+  await page.viewport(viewport);
+  await page.goto(BASE + '/', { settle: 800 }); await page.key('Escape');
+  const RING = `document.querySelector('#experience li svg')`;
+  const angle = () => page.eval(`getComputedStyle(${RING}).transform`);
+  await sleep(300);
+  let a = await angle(); await sleep(300);
+  check(`ring, ${name}: still while it is off screen`, a === await angle(), a);
+  await page.eval(`${RING}.scrollIntoView({ block: 'center', behavior: 'instant' }), 1`); await sleep(600);
+  a = await angle(); await sleep(300);
+  check(`ring, ${name}: turning when it is on screen`, a !== await angle(), a);
+  await page.eval(`localStorage.setItem('motion', 'reduce'), 1`);
+  await page.goto(BASE + '/', { settle: 500 });
+  await page.eval(`${RING}.scrollIntoView({ block: 'center', behavior: 'instant' }), 1`); await sleep(600);
+  a = await angle(); await sleep(300);
+  check(`ring, ${name}: still for someone who asked for less motion`, a === await angle(), a);
+  await page.eval(`localStorage.removeItem('motion'), 1`);
   await page.close();
 }
 
