@@ -12,16 +12,22 @@ const OUT = new URL('./.out/', import.meta.url).pathname;
 const TAG = process.env.TAG ?? 'sweep';
 
 const ROUTES = (process.env.ROUTES ?? [
-  '/', '/resume', '/videos', '/videos/r2dock-security', '/videos/ospf-course', '/books', '/books/r2dock',
+  '/', '/resume', '/videos', '/videos/resumable-uploads', '/videos/r2dock-security', '/videos/ospf-course', '/books', '/books/r2dock',
   '/books/spoonstill', '/books/inside-the-projects', '/environment', '/login', '/blocked',
   '/this-page-does-not-exist', '/videos/nope', '/books/nope',
 ].join(',')).split(',');
 
-const VIEWPORTS = (process.env.WIDTHS ?? '320x568m,375x812m,414x896m,768x1024m,1024x768,1280x800,1440x900,1920x1080')
-  .split(',').map(s => {
-    const m = /^(\d+)x(\d+)(m?)$/.exec(s);
-    return { width: +m[1], height: +m[2], mobile: m[3] === 'm' };
-  });
+// The second list is either side of each width where the layout changes (640,
+// 980, 1340), a phone on its side, and a short laptop. 720 wide is a 1440
+// screen at 200% zoom. They run on the pages whose layout depends on them.
+const size = s => {
+  const m = /^(\d+)x(\d+)(m?)$/.exec(s);
+  return { width: +m[1], height: +m[2], mobile: m[3] === 'm' };
+};
+const VIEWPORTS = (process.env.WIDTHS ?? '320x568m,375x812m,414x896m,768x1024m,1024x768,1280x800,1440x900,1920x1080').split(',').map(size);
+const EDGES = process.env.WIDTHS ? [] : ['812x375m', '639x900m', '640x900m', '720x450', '979x800', '980x800', '1024x600', '1339x800', '1340x800'].map(size);
+const EDGE_ROUTES = ROUTES.filter(r => ['/', '/resume', '/books/r2dock', '/videos/ospf-course', '/environment', '/login'].includes(r));
+const RUNS = [...VIEWPORTS.map(vp => [vp, ROUTES]), ...EDGES.map(vp => [vp, EDGE_ROUTES])];
 
 // Runs in the page. Returns what is wrong with the layout as it stands.
 const AUDIT = `(() => {
@@ -130,9 +136,9 @@ const AUDIT = `(() => {
 const report = [];
 const page = await Page.open();
 
-for (const vp of VIEWPORTS) {
+for (const [vp, routes] of RUNS) {
   await page.viewport(vp);
-  for (const route of ROUTES) {
+  for (const route of routes) {
     page.console = []; page.errors = [];
     await page.goto(BASE + route, { settle: 900 });
     // Earlier tests leave the profile in whichever mode they finished in.
