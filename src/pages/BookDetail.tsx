@@ -1,4 +1,4 @@
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -51,11 +51,12 @@ export default function BookDetail() {
 
   return (
     <div className="min-h-[100dvh]">
-      <Helmet>
-        <title>{`${book.title} | Books | Vijaysingh Puwar`}</title>
-        {book.description && <meta name="description" content={book.description} />}
-        <link rel="canonical" href={`https://vijaysinghpuwar.com/books/${book.slug}`} />
-      </Helmet>
+      <PageHead
+        title={`${book.title} | Books`}
+        path={`/books/${book.slug}`}
+        description={book.description ?? undefined}
+        type="book"
+      />
 
       <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-24 sm:pt-28">
         <Link
@@ -171,10 +172,7 @@ function formatPublished(date: string | null): string | null {
 export function BookNotFound() {
   return (
     <div className="page-gutter container mx-auto flex min-h-[100dvh] max-w-[640px] flex-col items-start justify-center pt-24">
-      <Helmet>
-        <title>Book not found | Vijaysingh Puwar</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
+      <PageHead title="Book not found" />
       <p className="section-heading">Library</p>
       <h1 className="section-title mt-3">That book is not on the shelf.</h1>
       <p className="mt-4 text-muted-foreground">The link may be old, or the book may have been renamed.</p>

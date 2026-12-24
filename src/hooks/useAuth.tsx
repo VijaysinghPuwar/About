@@ -5,8 +5,8 @@ import type { User, Session } from '@supabase/supabase-js';
   Who is signed in, if anyone.
 
   Almost nobody is. This is a portfolio: the visitor is a recruiter who will
-  never make an account, and the two things behind one (the book reader and the
-  contact address) are a small part of the site. The provider is written for
+  never make an account, and the one thing behind it for a visitor (the book
+  reader) is a small part of the site. The provider is written for
   that visitor first.
 
   ── what a signed-out visit costs ──

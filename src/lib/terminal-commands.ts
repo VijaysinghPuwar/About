@@ -4,6 +4,7 @@ import {
   scrollToSection,
 } from '@/lib/portfolio-events';
 import { usesSkill } from '@/lib/skills';
+import { CITY, GITHUB_URL, LINKEDIN_URL, NAME, ROLE, SUMMARY } from '@/lib/profile';
 
 /**
  * The command set behind the hero terminal.
@@ -35,7 +36,6 @@ export interface TerminalProject {
 
 export interface CommandContext {
   projects: TerminalProject[];
-  isAuthed: boolean;
   clear: () => void;
   /** Everything entered this session, oldest first. Survives `clear`. */
   history: string[];
@@ -158,29 +158,24 @@ export const TOOLSETS = {
   ],
 } as const;
 
-/* His own summary, from the profile recruiters read, cut to its first claim.
-   It used to promise "detection pipelines that catch threats before they
-   escalate", which describes nobody in particular and none of the work below.
-   Keep this in step with the LinkedIn About section, not ahead of it. */
-export const MISSION =
-  'I focus on identity, infrastructure, and code: Active Directory and enterprise access, Windows and Linux hardening, and software in Python, C#/.NET, Go, and Rust.';
+/** An address as it is typed at a prompt, without the scheme. */
+const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
 
 /** The readable files, so `cat` and `ls` agree on what exists. */
 const FILES: Record<string, (ctx: CommandContext) => OutputLine[]> = {
   'role.txt': () => [
-    plain('Cybersecurity Engineer, New York, NY'),
+    plain(`${ROLE}, ${CITY}`),
     muted('M.S. Cybersecurity, Pace University'),
   ],
-  'mission.txt': () => [plain(MISSION)],
+  'mission.txt': () => [plain(SUMMARY)],
   'skills.txt': ctx => [
     muted(ctx.isPentest ? 'offense/' : 'defense/'),
     list(ctx.isPentest ? TOOLSETS.offense : TOOLSETS.defense),
   ],
-  'contact.txt': ctx => [
-    plain('github.com/vijaysinghpuwar'),
-    plain('linkedin.com/in/vijaysinghpuwar'),
-    ctx.isAuthed ? plain('Email is shown in the contact section.')
-                 : muted('Email is shown after sign-in. Run: contact'),
+  'contact.txt': () => [
+    plain(bare(LINKEDIN_URL)),
+    plain(bare(GITHUB_URL)),
+    muted('A message on LinkedIn is the quickest way to reach me.'),
   ],
 };
 
@@ -210,11 +205,11 @@ export const COMMANDS: CommandSpec[] = [
     usage: 'whoami',
     summary: 'Who I am and what I do.',
     run: () => [
-      plain('Vijaysingh Puwar, Cybersecurity Engineer, New York'),
-      muted('Focus: identity, infrastructure and code.'),
-      muted('IT Network Intern at the MTA, Jun to Aug 2026.'),
-      muted('M.S. Cybersecurity at Pace (GPA 3.92).'),
-      muted('Security+, CySA+, CCNA.'),
+      plain(`${NAME}, ${ROLE}, New York`),
+      muted('Ran 150+ Windows and Linux servers at R. S. Infotech.'),
+      muted('Emerging Talent Intern at the MTA, Jun to Aug 2026.'),
+      muted('M.S. Cybersecurity, Pace University, Dec 2026 (GPA 3.92).'),
+      muted('Security+, CySA+, CCNA. Working toward CCNP.'),
     ],
   },
   {
@@ -269,7 +264,7 @@ export const COMMANDS: CommandSpec[] = [
     name: 'projects',
     aliases: ['work', 'ps'],
     usage: 'projects [filter]',
-    summary: 'List shipped projects.',
+    summary: 'List projects.',
     run: (args, ctx) => {
       const q = args.join(' ').toLowerCase();
       const matches = q
@@ -343,7 +338,7 @@ export const COMMANDS: CommandSpec[] = [
           .sort((a, b) => b.n - a.n);
 
         return [
-          muted('Used across shipped projects'),
+          muted('Used across the projects'),
           ...rows(counts.map(s => [s.name, plural(s.n, 'project')])),
           blank,
           muted('Filter the work with: skills <tech>'),
@@ -392,11 +387,9 @@ export const COMMANDS: CommandSpec[] = [
     aliases: ['./connect.sh', 'connect.sh', 'connect', 'email'],
     usage: 'contact',
     summary: 'How to reach me.',
-    run: (_args, ctx) => {
+    run: () => {
       scrollToSection('contact');
-      return ctx.isAuthed
-        ? [accent('Contact'), muted('Email, GitHub and LinkedIn are below.')]
-        : [accent('Contact'), muted('GitHub and LinkedIn are open. Email is shown after sign-in.')];
+      return [accent('Contact'), plain(bare(LINKEDIN_URL)), muted('A message there is the quickest way to reach me.')];
     },
   },
   {

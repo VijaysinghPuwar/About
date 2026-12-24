@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -355,10 +355,7 @@ export default function Admin() {
 
   return (
     <div className="min-h-[100dvh] pb-12 pt-24">
-      <Helmet>
-        <title>Admin Dashboard | Vijaysingh Puwar</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <PageHead title="Admin" />
       <div className="absolute inset-0 hidden" />
       <div className="absolute inset-0 cyber-grid opacity-20" />
 
@@ -420,7 +417,7 @@ export default function Admin() {
                   <div className="p-4 border-b border-warning/20 bg-warning/5">
                     <div className="flex items-center gap-2">
                       <Clock className="w-5 h-5 text-warning" />
-                      <h3 className="font-semibold text-foreground">Pending ({pendingUsers.length})</h3>
+                      <h2 className="font-semibold text-foreground">Pending ({pendingUsers.length})</h2>
                     </div>
                   </div>
                   <div className="divide-y divide-border/50">
@@ -433,7 +430,7 @@ export default function Admin() {
                 <div className="p-4 border-b border-border">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-5 h-5 text-success" />
-                    <h3 className="font-semibold text-foreground">Approved ({approvedUsers.length})</h3>
+                    <h2 className="font-semibold text-foreground">Approved ({approvedUsers.length})</h2>
                   </div>
                 </div>
                 <div className="divide-y divide-border/50">
@@ -448,7 +445,7 @@ export default function Admin() {
                   <div className="p-4 border-b border-destructive/20">
                     <div className="flex items-center gap-2">
                       <Ban className="w-5 h-5 text-destructive" />
-                      <h3 className="font-semibold text-foreground">Blocked ({blockedUsers.length})</h3>
+                      <h2 className="font-semibold text-foreground">Blocked ({blockedUsers.length})</h2>
                     </div>
                   </div>
                   <div className="divide-y divide-border/50">
@@ -625,7 +622,7 @@ export default function Admin() {
               <div className="p-4 border-b border-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-5 h-5 text-primary" />
-                  <h3 className="font-semibold text-foreground">Contact Messages ({contactMessages.length})</h3>
+                  <h2 className="font-semibold text-foreground">Contact Messages ({contactMessages.length})</h2>
                 </div>
               </div>
               <div className="divide-y divide-border/50">
@@ -663,7 +660,7 @@ export default function Admin() {
               <div className="p-4 border-b border-border flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <Bell className="w-5 h-5 text-primary" />
-                  <h3 className="font-semibold text-foreground">Notifications ({notifications.length})</h3>
+                  <h2 className="font-semibold text-foreground">Notifications ({notifications.length})</h2>
                 </div>
                 {unreadNotifications > 0 && (
                   <Button size="sm" variant="outline" className="h-7 text-xs" onClick={markNotificationsRead}>
@@ -704,7 +701,7 @@ export default function Admin() {
               <div className="p-4 border-b border-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-primary" />
-                  <h3 className="font-semibold text-foreground">Auth Events</h3>
+                  <h2 className="font-semibold text-foreground">Auth Events</h2>
                 </div>
                 <Button size="sm" variant={showSuspiciousOnly ? "default" : "outline"}
                   onClick={() => setShowSuspiciousOnly(!showSuspiciousOnly)}>

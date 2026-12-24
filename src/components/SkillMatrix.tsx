@@ -7,7 +7,7 @@ import { SKILL_GROUPS as GROUPS, countProjectsUsing } from '@/lib/skills';
  * The previous version was a radar chart of hand-written proficiency scores
  * (Identity 90, Automation 85, ...). Numbers nobody can verify tell a recruiter
  * nothing, and the animated SVG cost more to render than it returned. Here each
- * skill instead carries the number of shipped projects that actually use it,
+ * skill instead carries the number of projects that actually use it,
  * counted from the project data, and clicking one filters the work below to
  * exactly those projects. A skill with no project behind it still appears. It just doesn't claim a number.
  */

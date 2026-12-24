@@ -2,7 +2,7 @@
 <!--
   Source of public/resume.pdf (since 2026-11-16, replacing the supplied LaTeX
   file, whose layout this reproduces). Experience and education follow the
-  November 2026 LinkedIn profile. src/pages/Resume.tsx is transcribed from
+  LinkedIn profile as of December 2026. src/pages/Resume.tsx is transcribed from
   this file; change both together.
 
   This is the public copy: it is served at /resume.pdf and this source sits in
@@ -25,6 +25,7 @@
   a { color: inherit; text-decoration: none; }
   header { text-align: center; }
   h1 { margin: 0; font-size: 22pt; font-weight: 400; }
+  .role { margin-top: 1pt; font-size: 11pt; }
   .contact { margin-top: 3pt; font-size: 9.5pt; }
   .contact span + span::before { content: "|"; margin: 0 7pt; }
   h2 { margin: 11pt 0 4pt; padding-bottom: 1pt; border-bottom: 0.6pt solid #000; font-size: 12.5pt; font-weight: 700; font-variant: small-caps; letter-spacing: 0.02em; text-transform: uppercase; }
@@ -42,90 +43,101 @@
 </head>
 <body>
 <header>
-  <h1>Vijay Singh</h1>
-  <div class="contact"><span>New York, NY</span><span><a href="https://vijaysinghpuwar.com">vijaysinghpuwar.com</a></span><span><a href="https://linkedin.com/in/vijaysinghpuwar">linkedin.com/in/vijaysinghpuwar</a></span><span><a href="https://github.com/VijaysinghPuwar">github.com/VijaysinghPuwar</a></span></div>
+  <h1>Vijaysingh Puwar</h1>
+  <div class="role">Systems &amp; Security Engineer</div>
+  <div class="contact"><span>New York, NY</span><span><a href="https://vijaysinghpuwar.com">vijaysinghpuwar.com</a></span><span><a href="https://www.linkedin.com/in/vijaysinghpuwar">linkedin.com/in/vijaysinghpuwar</a></span><span><a href="https://github.com/VijaysinghPuwar">github.com/VijaysinghPuwar</a></span></div>
 </header>
 
 <h2>Summary</h2>
-<p>Software, Systems, and Security Engineer who has run 150+ Windows and Linux servers across AWS, Azure, and on-premises environments, managed Active Directory access at R. S. Infotech and the MTA, and builds live software in Python, Go, Rust, C#/.NET, and Java. Shipped production applications with AES-GCM encrypted secrets, per-route authorization, PostgreSQL row-level security, short-lived signed URLs, CI secret scanning, and 3,000+ automated tests. Finishing an M.S. in Cybersecurity at Pace University (Dec 2026, 3.92 GPA) holding CompTIA Security+, CySA+, and Cisco CCNA certifications.</p>
+<p>Systems and security engineer. Ran 150+ Windows and Linux servers on premises and in AWS and Azure at R. S. Infotech, managed Active Directory and MFA, and investigated incidents in Splunk. Interned at the MTA in summer 2026, handling access requests, Cisco switching and incidents for a 24/7 rail operation. Writes software in Python, C#, Go and Rust. M.S. in Cybersecurity at Pace University, December 2026 (3.92 GPA). CompTIA Security+ and CySA+, Cisco CCNA.</p>
 
 <h2>Technical Skills</h2>
 <div class="skills">
-  <p><b>Languages:</b> Python, Go, Rust, C# (.NET), Java, TypeScript, SQL, Bash, PowerShell</p>
-  <p><b>Frameworks &amp; APIs:</b> FastAPI, Spring Boot, React, Tauri, REST APIs</p>
-  <p><b>Databases &amp; Storage:</b> PostgreSQL, MongoDB, Redis, S3 / Cloudflare R2</p>
-  <p><b>Cloud, Systems &amp; CI/CD:</b> AWS, Microsoft Azure, Linux, Windows Server, Docker, Terraform, GitHub Actions, GitLab CI</p>
-  <p><b>Networking, IAM &amp; Security:</b> Cisco IOS (VLANs, OSPF, BGP), Active Directory, Group Policy (GPO), Duo MFA, Zscaler ZPA, ServiceNow, Splunk (SPL), OWASP ZAP, Nessus</p>
+  <p><b>Systems &amp; Cloud:</b> Windows Server, Linux, AWS, Microsoft Azure, Docker, Terraform</p>
+  <p><b>Identity &amp; Security:</b> Active Directory, Group Policy, Duo MFA, Zscaler ZPA, Splunk (SPL), OWASP ZAP, Burp Suite, Nessus</p>
+  <p><b>Networking:</b> Cisco IOS and Catalyst, VLANs, OSPF, BGP, DNS, DHCP</p>
+  <p><b>Languages:</b> Python, C# (.NET), Go, Rust, Java, TypeScript, SQL, PowerShell, Bash</p>
+  <p><b>Frameworks &amp; Data:</b> FastAPI, Spring Boot, React, Tauri, PostgreSQL, MongoDB, Redis, Cloudflare R2</p>
+  <p><b>Delivery &amp; Support:</b> GitHub Actions, GitLab CI, ServiceNow, Power Automate, SharePoint</p>
 </div>
 
 <h2>Experience</h2>
 <div class="entry">
   <div class="row"><b>Metropolitan Transportation Authority (MTA)</b><b class="r">Jun 2026 – Aug 2026</b></div>
-  <div class="row sub"><span>IT Network Intern</span><span class="r">New York, NY, U.S.</span></div>
+  <div class="row sub"><span>Emerging Talent Intern</span><span class="r">New York, NY</span></div>
   <ul>
-    <li>Resolved incidents and service requests in ServiceNow for a 24/7 rail operation, isolating faults across the application, network path, access policy, and host, and wrote the operator runbook the team works from.</li>
-    <li>Built an IT request intake system with Microsoft Forms, Power Automate, and SharePoint to replace manual triage, and caught a validation defect writing wrong values before release.</li>
-    <li>Supported Cisco Catalyst switching across VLANs, access ports, and trunk ports, mapped devices, verified IP addressing and port assignments, and installed, cabled, and decommissioned servers, thin clients, and telephony equipment.</li>
-    <li>Wrote a Python NTP clock-correction service for a Rail Control Center workstation with dry-run mode, elevation checks, and rotating logs, and processed access requests for Active Directory groups, Duo MFA, and Zscaler ZPA against policy.</li>
+    <li>Resolved incidents and service requests in ServiceNow for a 24/7 rail operation, tracing faults across applications, networks, access and hosts, and wrote the operator runbook the team now works from.</li>
+    <li>Processed access requests for Active Directory groups, Duo MFA and Zscaler ZPA against policy.</li>
+    <li>Supported Cisco Catalyst switching, including VLANs and access and trunk ports, verified addressing and port assignments, and troubleshot OSPF and BGP routing on production devices.</li>
+    <li>Built a Python NTP clock-correction service for a Rail Control Center workstation, with dry-run mode, elevation checks and rotating logs.</li>
+    <li>Built an IT request intake system with Microsoft Forms, Power Automate and SharePoint, and caught a defect writing incorrect values before release.</li>
+    <li>Installed, cabled and decommissioned servers, thin clients and telephony equipment.</li>
   </ul>
 </div>
 <div class="entry">
   <div class="row"><b>R. S. Infotech</b><b class="r">Feb 2023 – Aug 2024</b></div>
-  <div class="row sub"><span>System Engineer</span><span class="r">Vadodara, India (Hybrid)</span></div>
+  <div class="row sub"><span>System Engineer</span><span class="r">Vadodara, India</span></div>
   <ul>
-    <li>Ran 150+ Windows and Linux systems on-premises and on AWS and Azure; patched servers, handled OS imaging and build baselines, administered DNS and DHCP, and tested backup and disaster recovery.</li>
-    <li>Managed Active Directory: Group Policy (GPO), privileged group access reviews, MFA enrollment, onboarding, and offboarding.</li>
+    <li>Ran 150+ Windows and Linux servers on premises and in AWS and Azure. Patched them, handled OS imaging, build baselines, and DNS and DHCP administration, and tested backup and disaster recovery.</li>
+    <li>Managed Active Directory, including Group Policy, privileged group reviews, MFA enrollment, onboarding and offboarding.</li>
     <li>Investigated incidents in Splunk by correlating Windows event logs and network traffic, wrote SPL queries for failed authentication and suspicious activity, and tuned IDS/IPS and firewall rules to cut false positives.</li>
-    <li>Automated compliance checks, log review, and inventory in Python, PowerShell, and Bash.</li>
-    <li>Triaged SonarQube, OWASP ZAP, Burp Suite, and Nessus findings, added automated security checks to GitLab CI pipelines, and prepared evidence for audits and client security questionnaires.</li>
+    <li>Triaged SonarQube, OWASP ZAP, Burp Suite and Nessus findings and added security checks to GitLab CI.</li>
+    <li>Automated compliance checks, log review and inventory in Python, PowerShell and Bash.</li>
   </ul>
 </div>
 <div class="entry">
   <div class="row"><b>L&amp;T-Sargent &amp; Lundy Limited</b><b class="r">Jan 2023 – Apr 2023</b></div>
   <div class="row sub"><span>Systems Intern</span><span class="r">Vadodara, India</span></div>
   <ul>
-    <li>Performed HVAC heat load calculations and duct sizing, designed duct layouts and technical drawings in AutoCAD, and wrote technical reports turning calculations into clear recommendations for stakeholders.</li>
+    <li>Performed HVAC heat load calculations and duct sizing, designed duct layouts and technical drawings in AutoCAD, and wrote technical reports with design recommendations.</li>
   </ul>
 </div>
 <div class="entry">
   <div class="row"><b>Elecon Engineering Company</b><b class="r">Jun 2022 – Jul 2022</b></div>
   <div class="row sub"><span>Design Intern</span><span class="r">Anand, India</span></div>
   <ul>
-    <li>Produced AutoCAD drawings and bills of materials for gear manufacturing, ran quality control checks against drawing specifications and tolerances, and reported design and production findings to stakeholders.</li>
+    <li>Produced AutoCAD drawings and bills of materials for gear manufacturing, ran quality control checks against drawing specifications and tolerances, and reported on design and production findings.</li>
   </ul>
 </div>
 
 <h2>Projects</h2>
 <div class="entry">
-  <div class="row"><b>Recap Verse &amp; Web Audio TV</b><span class="r"><a href="https://recapverse.com">recapverse.com</a> | <a href="https://webaudiotv.com">webaudiotv.com</a></span></div>
+  <div class="row"><b>Recap Verse and Web Audio TV</b><span class="r"><a href="https://recapverse.com">recapverse.com</a> | <a href="https://webaudiotv.com">webaudiotv.com</a></span></div>
   <ul>
-    <li>Built and ran Recap Verse in Python, FastAPI, and MongoDB, an AI video-recap and multi-provider LLM platform with paying subscribers across 17 routers, 28 services, 398 deployments, and 2,019 automated tests, using AES-GCM encrypted secrets, per-route auth checks, CI secret scanning, and deduplicated Stripe and PayPal webhooks.</li>
-    <li>Operated streaming platform Web Audio TV on PostgreSQL, Supabase, and REST APIs (with row-level security) for 1,000+ registered users and 200 daily active users; moved audio delivery off the main host to cut hosting costs by 90% and drop stream start latency to 0.35s, and tuned an 8.05s SQL query timeout down to 0.49s.</li>
+    <li>Built and run Recap Verse, a web app that turns manga panels into narrated videos, in Python, FastAPI, MongoDB and Next.js. It uses three LLM providers, AES-GCM encryption for user API keys, ownership checks on every route and deduplicated payment webhooks, with 2,000+ automated tests in CI on every pull request.</li>
+    <li>Built and run Web Audio TV, an audiobook streaming site on React, PostgreSQL and Supabase with row-level security. It serves about 24 GB of audio a day through a Cloudflare Worker that checks signed tickets.</li>
   </ul>
 </div>
 <div class="entry">
-  <div class="row"><b>R2Dock – Cloudflare R2 Desktop Client</b><span class="r"><a href="https://github.com/VijaysinghPuwar/R2Dock">github.com/VijaysinghPuwar/R2Dock</a></span></div>
+  <div class="row"><b>R2Dock: Desktop Client for Cloudflare R2</b><span class="r"><a href="https://github.com/VijaysinghPuwar/R2Dock">github.com/VijaysinghPuwar/R2Dock</a></span></div>
   <ul>
-    <li>Created a 6-crate async Rust, Tokio, Tauri 2, React, and TypeScript desktop client for Linux, Windows, and macOS with parallel checksummed multipart uploads, disk-journaled crash recovery, local FFmpeg AV1 compression, and OS keychain credential storage behind a strict Content Security Policy.</li>
+    <li>Open-source desktop client in Rust, Tokio, Tauri 2 and React for Windows, macOS and Linux. Multipart uploads are checksummed, journaled to disk and resume after a crash, and secrets stay in the OS keychain. About 630 automated tests run in CI on all three systems.</li>
   </ul>
 </div>
 <div class="entry">
-  <div class="row"><b>TrustKart – Full-Stack Technology Store</b><span class="r"><a href="https://trustkart-xi.vercel.app">trustkart-xi.vercel.app</a></span></div>
+  <div class="row"><b>TrustKart: Full-Stack Store</b><span class="r"><a href="https://trustkart-xi.vercel.app">trustkart-xi.vercel.app</a></span></div>
   <ul>
-    <li>Built a Dockerized store in Java 21, Spring Boot 4, PostgreSQL 17, Redis, and React across 1,260+ products (101 deployments) with single-transaction checkout, one-time order keys, and fixed-order stock locks to prevent deadlocks, passing 100 concurrent checkouts with zero overselling and 120+ JUnit 5 and Testcontainers tests.</li>
+    <li>Store with 1,260+ products in Java 21, Spring Boot 4, PostgreSQL 17, Redis and React. Checkout is one transaction with one-time order keys and a fixed stock-lock order. In a local race test, 12 shoppers went for the last 3 units: 3 sold, 9 were rejected. 120+ server tests run against real PostgreSQL and Redis.</li>
   </ul>
 </div>
 <div class="entry">
-  <div class="row"><b>BreachScope &amp; AWS Cloud Hardening</b><span class="r"><a href="https://github.com/VijaysinghPuwar/BreachScope">github.com/VijaysinghPuwar/BreachScope</a></span></div>
+  <div class="row"><b>BreachScope and AWS Hardening Lab</b><span class="r"><a href="https://github.com/VijaysinghPuwar/BreachScope">github.com/VijaysinghPuwar/BreachScope</a></span></div>
   <ul>
-    <li>Built a live threat-intelligence map in Go, PostgreSQL, React, and TypeScript load-tested locally at 20,000 requests with zero errors, and wrote Terraform modules to harden AWS EC2 with Security Groups, NACLs, VPC Flow Logs, IMDSv2, and CloudWatch monitoring.</li>
+    <li>Live threat intelligence map with a Go API and a React and TypeScript front end, built on six public feeds. A local load test served 20,000 requests with zero errors.</li>
+    <li>Terraform for a hardened EC2 environment with Security Groups, NACLs, VPC Flow Logs, IMDSv2 and CloudWatch, checked in CI by terraform test, TFLint and Checkov. Not yet deployed to a live account.</li>
+  </ul>
+</div>
+<div class="entry">
+  <div class="row"><b>DC1: Data Center Network Lab</b><span class="r"><a href="https://github.com/VijaysinghPuwar/enterprise-datacenter-network-lab">github.com/VijaysinghPuwar/enterprise-datacenter-network-lab</a></span></div>
+  <ul>
+    <li>22-device data center network in Cisco Packet Tracer with dual cores, eBGP to two ISPs and a four-zone ASA firewall. Tested by cutting links and powering off core switches while traffic was running.</li>
   </ul>
 </div>
 
 <h2>Education</h2>
 <div class="entry">
   <div class="row"><b>Pace University</b><b class="r">Jan 2025 – Dec 2026</b></div>
-  <div class="row sub"><span>Master of Science in Cybersecurity (GPA: 3.92)</span><span class="r">New York, NY, U.S.</span></div>
+  <div class="row sub"><span>Master of Science in Cybersecurity (GPA: 3.92)</span><span class="r">New York, NY</span></div>
 </div>
 <div class="entry">
   <div class="row"><b>G H Patel College of Engineering &amp; Technology</b><b class="r">Jun 2019 – Aug 2023</b></div>

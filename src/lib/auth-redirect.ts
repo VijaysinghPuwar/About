@@ -6,13 +6,33 @@
 
 const KEY = 'auth:next';
 
-/** Only same-origin relative paths are allowed (no `//host`, no absolute URLs). */
+/** Any origin will do: it only has to be one the value cannot name by accident. */
+const HERE = 'https://same-origin.invalid';
+
+/**
+ * The destination as a path on this site, or null.
+ *
+ * The value is read by the URL parser rather than by its first characters,
+ * because a browser reads it that way too. Looking for a leading `//` let
+ * `/<tab>/host` and `/\host` through: the parser drops the tab and turns the
+ * backslash into a slash, so both are another site, and a signed-in reader who
+ * followed such a link was sent there. The parsed path is what is returned, so
+ * nothing the parser removed reaches the router.
+ */
 export function sanitizeNext(value: string | null | undefined): string | null {
-  if (!value) return null;
-  if (!value.startsWith('/')) return null;
-  if (value.startsWith('//')) return null;
-  if (/^\/(login|auth\/callback)\b/.test(value)) return null;
-  return value;
+  if (!value || !value.startsWith('/')) return null;
+  let url: URL;
+  try {
+    url = new URL(value, HERE);
+  } catch {
+    return null;
+  }
+  if (url.origin !== HERE) return null;
+  const path = url.pathname + url.search + url.hash;
+  // `/.//host` parses to this origin with a path that is itself `//host`.
+  if (path.startsWith('//')) return null;
+  if (/^\/(login|auth\/callback)\b/.test(path)) return null;
+  return path;
 }
 
 /** Build `/login?next=<current path>` for Sign In links and gated actions. */

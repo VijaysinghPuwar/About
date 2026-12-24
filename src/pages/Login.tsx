@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LogoIcon } from '@/components/LogoIcon';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { Loader2, CheckCircle2, Mail } from 'lucide-react';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
@@ -108,14 +108,12 @@ export default function Login() {
   }
 
   // What signing in is for, said in terms of why this visitor is here. The
-  // only two things behind an account are the reader and the contact address.
+  // only thing a visitor needs an account for is the book reader.
   const reading = /^\/books\/[^/]+\/read/.test(searchParams.get('next') ?? '');
 
   return (
     <div className="page-gutter flex min-h-[100dvh] items-center justify-center py-24">
-      <Helmet>
-        <title>Sign in | Vijaysingh Puwar</title>
-      </Helmet>
+      <PageHead title="Sign in" />
 
       <div className="relative w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div className="glass-card rounded-lg p-8 space-y-6">
@@ -131,7 +129,7 @@ export default function Login() {
               <p className="mx-auto mt-2 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
                 {reading
                   ? 'The reader keeps your place and carries it between devices, which is what the account is for.'
-                  : 'An account shows the contact email and opens the book reader.'}
+                  : 'An account opens the book reader and keeps your place. Everything else on the site is open without one.'}
               </p>
             </div>
           </div>

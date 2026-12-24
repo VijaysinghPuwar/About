@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReaderContents } from '@/components/books/ReaderContents';
@@ -473,10 +473,7 @@ function ChapterView({
 
   return (
     <div className="reader fixed inset-0 overflow-hidden" data-page={settings.page}>
-      <Helmet>
-        <title>{`${chapter.number ? `${chapter.number}. ` : ''}${chapter.title} | ${shortTitle(book)}`}</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
+      <PageHead title={`${chapter.number ? `${chapter.number}. ` : ''}${chapter.title} | ${shortTitle(book)}`} />
 
       <header className="reader-bar absolute inset-x-0 top-0 z-20 border-b pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-1 px-2 sm:gap-2 sm:px-4">
@@ -511,7 +508,7 @@ function ChapterView({
       {/* The whole band between the bars takes taps, swipes and the wheel,
           margins included: on a phone the edge a thumb reaches for is the
           margin, not the text. */}
-      <main
+      <div
         id="chapter"
         className="absolute inset-x-0"
         style={{
@@ -571,7 +568,7 @@ function ChapterView({
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {/* Turn buttons in the margins, where there is room for them. Touch
           screens also turn by tapping the edges or swiping. */}

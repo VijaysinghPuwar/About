@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
 
 /*
   Experience and education as an alternating sequence.
 
-  Entries hang off a single centre rule, one to a side, each behind its own
-  disclosure. The mark on the rule is the site's own hexagon rather than a
+  Entries hang off a single centre rule, one to a side, each with one line on
+  what was done and the rest behind its own disclosure. Every card is set from
+  the left: the left-hand ones used to be right-aligned toward the rule, which
+  holds up for a title and not for a sentence. The mark on the rule is the site's own hexagon rather than a
   lucide glyph per entry type: a mortar board next to "M.S. Cybersecurity" and
   a briefcase next to "System Engineer" told a reader nothing the title had not
   already said, and a stock icon set is the first thing anyone points at when
@@ -18,28 +19,16 @@ import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
   a phone is one column of cards with half the width wasted.
 */
 
-const highlightMetric = (text: string) => (
-  <span className="font-semibold text-primary">{text}</span>
-);
-
 /** Reference chips shared by the coursework and skill-group disclosures. */
 function Chips({ items }: { items: string[] }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <ul className="flex flex-wrap gap-1.5">
       {items.map(item => (
-        <span
-          key={item}
-          /* Lifted above its neighbours while it grows, since at 1.5x it
-             crosses them, and grown with a transform so the rows of chips
-             never reflow under the cursor. The accent comes from the mode
-             token, so the same hover reads green in defensive mode and red in
-             offensive without a second rule. */
-          className="relative origin-left rounded-md border border-border bg-card-elevated px-2.5 py-1 text-[12px] text-muted-foreground transition-[transform,color,border-color] duration-300 ease-out hover:z-10 hover:scale-150 hover:border-primary hover:text-primary reduced:transition-none reduced:hover:scale-100"
-        >
+        <li key={item} className="rounded-md border border-border bg-card-elevated px-2.5 py-1 text-[12px] text-muted-foreground">
           {item}
-        </span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -55,10 +44,10 @@ interface Row {
   dates: string;
   place?: string;
   kind?: string;
-  /** Marks the row that is still running. */
-  now?: boolean;
   title: string;
   org: string;
+  /** One sentence, always on the page. The bullets are behind the disclosure. */
+  summary: string;
   bullets: ReactNode[];
   metaLabel?: string;
   meta?: string[];
@@ -66,43 +55,29 @@ interface Row {
   detail?: ReactNode;
 }
 
+/* The roles, dates and bullets are LinkedIn's. Change them there first. */
 const rows: Row[] = [
   {
-    id: 'mta-sirtoa',
+    id: 'mta',
     dates: 'JUN 2026 → AUG 2026',
     place: 'New York, NY',
     kind: 'Internship',
-    title: 'IT Network Intern',
-    org: 'Metropolitan Transportation Authority · Staten Island Railway',
+    title: 'Emerging Talent Intern',
+    org: 'Metropolitan Transportation Authority',
+    summary:
+      'Handled access requests, Cisco switching and incidents for a 24/7 rail operation, and built a Python clock-correction service for a Rail Control Center workstation.',
     bullets: [
-      <>Resolved incidents and service requests in ServiceNow for a 24/7 rail operation, isolating faults across the application, network path, access policy and host.</>,
-      <>Built an IT request intake system with Microsoft Forms, Power Automate and SharePoint, and caught a defect writing incorrect values before release.</>,
+      <>Resolved incidents and service requests in ServiceNow, tracing faults across applications, networks, access and hosts.</>,
       <>Processed access requests for Active Directory groups, Duo MFA and Zscaler ZPA against policy.</>,
-      <>Supported Cisco Catalyst switching: VLANs, access and trunk ports; mapped devices and verified addressing and port assignments.</>,
-      <>Built a Python NTP clock-correction service for a Rail Control Center workstation with dry-run mode, elevation checks and rotating logs.</>,
+      <>Supported Cisco Catalyst switching, including VLANs and access and trunk ports; mapped devices and verified addressing and port assignments.</>,
+      <>Troubleshot OSPF and BGP routing on production devices.</>,
+      <>Gave the clock-correction service a dry-run mode, elevation checks and rotating logs.</>,
+      <>Built an IT request intake system with Microsoft Forms, Power Automate and SharePoint, and caught a defect writing incorrect values before release.</>,
+      <>Installed, cabled and decommissioned servers, thin clients and telephony equipment.</>,
       <>Wrote the operator runbook the team now works from.</>,
     ],
-    metaLabel: 'Working with',
-    meta: ['Active Directory', 'ServiceNow', 'Cisco Catalyst', 'Power Automate', 'Python'],
-    detail: (
-      <div>
-        <p className="text-[13.5px] leading-[1.6] text-muted-foreground">
-          IT network and infrastructure support for MTA Staten Island Railway: incidents, access
-          control, switching, and the hardware itself, as servers, thin clients and telephony
-          equipment were installed, cabled and decommissioned.
-        </p>
-        {[
-          { label: 'Networking', items: ['Cisco Catalyst', 'VLANs', 'Access & trunk ports', 'IP addressing'] },
-          { label: 'Identity & access', items: ['Active Directory', 'Duo MFA', 'Zscaler ZPA'] },
-          { label: 'Tools', items: ['ServiceNow', 'Microsoft Forms', 'Power Automate', 'SharePoint', 'Python'] },
-        ].map(group => (
-          <div key={group.label}>
-            <DetailHeading>{group.label}</DetailHeading>
-            <Chips items={group.items} />
-          </div>
-        ))}
-      </div>
-    ),
+    metaLabel: 'Worked with',
+    meta: ['Active Directory', 'Duo MFA', 'Zscaler ZPA', 'Cisco Catalyst', 'ServiceNow', 'Power Automate', 'SharePoint', 'Python'],
   },
   {
     id: 'ms-cyber',
@@ -111,21 +86,13 @@ const rows: Row[] = [
     kind: 'M.S.',
     title: 'M.S. Cybersecurity',
     org: 'Pace University · Seidenberg School of Computer Science and Information Systems',
+    summary: 'GPA 3.92. Network defense, penetration testing, secure software and security automation.',
     bullets: [
-      <>
-        GPA {highlightMetric('3.92')}, with {highlightMetric('36')} credits completed and{' '}
-        {highlightMetric('3')} in progress.
-      </>,
-      <>Coursework in security automation, network defense, ethical hacking and secure software development.</>,
+      <>Final term: Cybersecurity Capstone Project.</>,
     ],
-    metaLabel: 'Concentration',
-    meta: ['Security automation', 'Network defense', 'Detection engineering'],
     detail: (
       <div>
-        {/* Degree audit 2026-07-19: 30 required, 39 applied (36 completed plus
-            the 3-credit capstone in progress). Stated as completed/in-progress
-            because "39 credits applied" reads as 39 finished. */}
-        <DetailHeading>Completed coursework</DetailHeading>
+        <DetailHeading>Coursework</DetailHeading>
         <Chips
           items={[
             'Introduction to Cybersecurity',
@@ -142,14 +109,6 @@ const rows: Row[] = [
             'Introduction to Coding',
           ]}
         />
-        {/* Degree audit 2026-07-19: CYB 691 is the only course still IP.
-            IS 680 completed Summer 2026. */}
-        <DetailHeading>In progress</DetailHeading>
-        <div className="flex flex-wrap gap-1.5">
-          <span className="rounded-md border border-primary/40 px-2.5 py-1 text-[12px] text-primary">
-            Cybersecurity Capstone Project
-          </span>
-        </div>
       </div>
     ),
   },
@@ -160,17 +119,18 @@ const rows: Row[] = [
     kind: 'Full-time',
     title: 'System Engineer',
     org: 'R. S. Infotech',
+    summary:
+      'Ran 150+ Windows and Linux servers on premises and in AWS and Azure, managed Active Directory, and investigated incidents in Splunk.',
     bullets: [
-      <>Ran {highlightMetric('150+')} Windows and Linux systems on premises and on AWS and Azure.</>,
-      <>Managed Active Directory: Group Policy, privileged group reviews, MFA enrollment, onboarding and offboarding.</>,
-      <>Investigated incidents in Splunk, correlating Windows event logs and network traffic, and tuned IDS/IPS and firewall rules to cut false positives.</>,
+      <>Managed Active Directory, including Group Policy, privileged group reviews, MFA enrollment, onboarding and offboarding.</>,
+      <>Investigated incidents in Splunk by correlating Windows event logs and network traffic; tuned IDS/IPS and firewall rules to cut false positives.</>,
       <>Wrote Splunk SPL queries for failed authentication and suspicious activity.</>,
-      <>Automated compliance checks, log review and inventory in Python, PowerShell and Bash.</>,
       <>Patched Windows and Linux servers, handled OS imaging, build baselines, and DNS and DHCP administration, and tested backup and disaster recovery.</>,
+      <>Resolved TCP/IP and DNS issues to root cause.</>,
       <>Triaged SonarQube, OWASP ZAP, Burp Suite and Nessus findings and added security checks to GitLab CI.</>,
-      <>Prepared evidence for audits and client security questionnaires.</>,
+      <>Automated compliance checks, log review and inventory in Python, PowerShell and Bash.</>,
     ],
-    metaLabel: 'Working with',
+    metaLabel: 'Worked with',
     meta: ['Windows Server', 'Linux', 'Active Directory', 'Splunk', 'AWS / Azure', 'DNS / DHCP', 'Python / PowerShell / Bash', 'GitLab CI'],
   },
   {
@@ -180,10 +140,8 @@ const rows: Row[] = [
     kind: 'B.E.',
     title: 'B.E. Mechanical Engineering',
     org: 'G H Patel College of Engineering and Technology',
-    bullets: [
-      <>CGPA {highlightMetric('7.11 / 10')}.</>,
-      <>Engineering foundation in systems thinking, design, and problem solving. Later pivoted to cybersecurity.</>,
-    ],
+    summary: 'Engineering design, manufacturing and mathematics, with a first course in programming.',
+    bullets: [],
     detail: (
       <div>
         <DetailHeading>Selected coursework</DetailHeading>
@@ -207,13 +165,12 @@ const rows: Row[] = [
     kind: 'Internship',
     title: 'Systems Intern',
     org: 'L&T-Sargent & Lundy Limited',
+    summary: 'HVAC heat load calculations, duct design and AutoCAD drawings for engineering projects.',
     bullets: [
-      <>Performed HVAC heat load calculations and duct sizing for engineering projects.</>,
+      <>Performed heat load calculations and duct sizing.</>,
       <>Designed duct layouts and produced technical drawings in AutoCAD.</>,
-      <>Wrote detailed technical reports for stakeholders, turning calculations into clear recommendations.</>,
+      <>Wrote technical reports with design recommendations.</>,
     ],
-    metaLabel: 'Working with',
-    meta: ['AutoCAD', 'HVAC design', 'Technical reporting'],
   },
   {
     id: 'elecon',
@@ -222,13 +179,11 @@ const rows: Row[] = [
     kind: 'Internship',
     title: 'Design Intern',
     org: 'Elecon Engineering Company',
+    summary: 'AutoCAD drawings, bills of materials and quality checks for gear manufacturing.',
     bullets: [
-      <>Produced AutoCAD drawings and bills of materials for gear manufacturing.</>,
       <>Ran quality control checks against drawing specifications and tolerances.</>,
-      <>Wrote technical reports for stakeholders on design and production findings.</>,
+      <>Wrote technical reports on design and production findings.</>,
     ],
-    metaLabel: 'Working with',
-    meta: ['AutoCAD', 'Bills of materials', 'Quality control'],
   },
 ];
 
@@ -268,19 +223,15 @@ function TimelineEntry({ row, index, last }: { row: Row; index: number; last: bo
     <div
       className={cn(
         'col-start-2 row-start-1 pb-[26px]',
-        onLeft
-          ? 'wide:col-start-1 wide:text-right'
-          : 'wide:col-start-3',
+        onLeft ? 'wide:col-start-1' : 'wide:col-start-3',
       )}
     >
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="w-full rounded-[10px] border border-border bg-card px-5 py-[18px] text-left transition-colors [text-align:inherit] hover:border-border-strong"
-      >
-        <div className={cn('flex gap-3.5', onLeft && 'wide:flex-row-reverse')}>
+      {/* The button is the title, stretched over the card. The card used to be
+          the button, and everything inside a button is read as one label: the
+          heading was not a heading to a screen reader, and the dates and the
+          summary could not be read on their own. */}
+      <div className="relative rounded-[10px] border border-border bg-card px-5 py-[18px] transition-colors hover:border-border-strong">
+        <div className="flex gap-3.5">
           {/* Drawn, and boxed to one line of the title.
 
               This was the `⌄` character in a span with no size of its own. As
@@ -299,49 +250,49 @@ function TimelineEntry({ row, index, last }: { row: Row; index: number; last: bo
             <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div className="min-w-0 flex-1">
-            <div className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-1', onLeft && 'wide:justify-end')}>
-              <h3 className="text-[17px] font-semibold tracking-[-0.014em] text-foreground">
+            <h3 className="text-[17px] font-semibold tracking-[-0.014em] text-foreground">
+              <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                aria-expanded={open}
+                aria-controls={open ? panelId : undefined}
+                className="text-left after:absolute after:inset-0 after:rounded-[10px]"
+              >
                 {row.title}
-              </h3>
-              {row.now && (
-                <span className="inline-flex items-center gap-[7px] font-mono text-[11px] tracking-[0.14em] text-primary">
-                  CURRENT
-                  <span className="h-3 w-1.5 animate-pulse bg-primary reduced:animate-none" aria-hidden="true" />
-                </span>
-              )}
-            </div>
+              </button>
+            </h3>
             <div className="mt-1 text-[14px] leading-[1.5] text-muted-foreground">{row.org}</div>
             {/* Each part is unbreakable and the line breaks between them. Set
                 as one string it broke wherever it ran out of room, which on a
                 phone was inside the place name: "Vadodara," on one line and
                 "India" on the next.
 
-                The dot belongs to the part that follows it. Below the desktop
-                breakpoint the row is pulled left by the width of one dot and
-                clipped, so a part that starts a line leaves its dot outside
-                the box instead of opening the line with a stray separator. On
-                desktop the line never wraps and can be right-aligned, so the
-                first part simply has none. */}
+                The dot belongs to the part that follows it. The row is pulled
+                left by the width of one dot and clipped, so a part that starts
+                a line leaves its dot outside the box instead of opening the
+                line with a stray separator. */}
             <div className="mt-2 overflow-hidden font-mono text-[11.5px] tracking-[0.04em] text-muted-dim">
-              <div className={cn('-ml-[4ch] flex flex-wrap gap-y-0.5 wide:ml-0', onLeft && 'wide:justify-end')}>
+              <div className="-ml-[4ch] flex flex-wrap gap-y-0.5">
                 {[row.dates, row.place, row.kind].filter(Boolean).map(part => (
                   <span
                     key={part}
-                    className="whitespace-nowrap before:inline-block before:w-[4ch] before:text-center before:content-['·'] wide:first:before:hidden"
+                    className="whitespace-nowrap before:inline-block before:w-[4ch] before:text-center before:content-['·']"
                   >
                     {part}
                   </span>
                 ))}
               </div>
             </div>
+            {/* Six closed cards named six employers and schools and none of the work. */}
+            <p className="mt-3 text-[14px] leading-[1.55] text-muted-foreground">{row.summary}</p>
           </div>
         </div>
-      </button>
+      </div>
 
       {open && (
-        <div id={panelId} className="animate-disclose text-left">
+        <div id={panelId} className="animate-disclose">
           <div className="mt-3.5 border-t border-border px-5 pb-[18px] pt-3.5 wide:px-[38px]">
-            <ul className="flex flex-col gap-2">
+            {row.bullets.length > 0 && <ul className="flex flex-col gap-2">
               {row.bullets.map((bullet, i) => (
                 <li key={i} className="flex gap-3 text-[14px] leading-[1.55] text-muted-foreground">
                   {/* Box-drawing rather than a dot. The last item closes the
@@ -362,7 +313,7 @@ function TimelineEntry({ row, index, last }: { row: Row; index: number; last: bo
                   <span>{bullet}</span>
                 </li>
               ))}
-            </ul>
+            </ul>}
 
             {row.meta && row.meta.length > 0 && (
               <div className="mt-4">
@@ -373,7 +324,7 @@ function TimelineEntry({ row, index, last }: { row: Row; index: number; last: bo
               </div>
             )}
 
-            {row.detail && <div className="mt-4">{row.detail}</div>}
+            {row.detail && <div className="mt-4 first:mt-0">{row.detail}</div>}
           </div>
         </div>
       )}
@@ -388,7 +339,7 @@ function TimelineEntry({ row, index, last }: { row: Row; index: number; last: bo
           <path
             d="M10 1.2 L18.2 6 L18.2 16 L10 20.8 L1.8 16 L1.8 6 Z"
             fill="hsl(var(--background))"
-            stroke={row.now ? 'hsl(var(--primary))' : 'hsl(var(--border-strong))'}
+            stroke="hsl(var(--border-strong))"
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
@@ -493,9 +444,8 @@ function CertRow({ name, org, earned }: { name: string; org: string; earned: boo
 
 /* ── Main Component ── */
 export function ExperienceTimeline() {
-  const pauseRef = usePauseOffscreen<HTMLDivElement>();
   return (
-    <div ref={pauseRef} className="mt-10">
+    <div className="mt-10">
       <div className="relative">
         {rows.map((row, i) => (
           <TimelineEntry key={row.id} row={row} index={i} last={i === rows.length - 1} />

@@ -6,9 +6,7 @@ import { findSkill, countProjectsUsing } from '@/lib/skills';
 import { emitFilterSkill, emitOpenProject, onOpenPalette, scrollToSection } from '@/lib/portfolio-events';
 import { lockScroll } from '@/lib/scroll-lock';
 import { useTheme } from '@/hooks/useTheme';
-import { loginHref } from '@/lib/auth-redirect';
-import { useAuth } from '@/hooks/useAuth';
-import { contactEmail } from '@/lib/contact-email';
+import { GITHUB_URL, LINKEDIN_URL } from '@/lib/profile';
 import { isSoundMuted, setSoundMuted } from '@/lib/theme-transition';
 import { isReducedMotion, setReducedMotion } from '@/lib/motion';
 import { toast } from 'sonner';
@@ -29,8 +27,6 @@ const CATEGORY_ICONS: Record<string, typeof Compass> = {
 };
 
 interface BuildContext {
-  isAuthed: boolean;
-  goLogin: () => void;
   go: (path: string) => void;
   /** Scrolls to a home-page section, navigating home first from any other route. */
   goSection: (id: string) => void;
@@ -45,7 +41,7 @@ interface BuildContext {
    src/lib/skills.ts, so the count and the filter match the skills section. */
 const TRACKED_SKILLS = ['Python', 'PowerShell', 'TypeScript', 'Rust', 'Go', 'C# / .NET', 'Java / Spring Boot', 'AWS', 'Linux', 'Nmap'];
 
-function buildCommands({ isAuthed, goLogin, go, goSection, onHome, projects, isPentest, toggleTheme }: BuildContext): Command[] {
+function buildCommands({ go, goSection, onHome, projects, isPentest, toggleTheme }: BuildContext): Command[] {
   const nav: Command[] = [
     // Named as the navigation bar names them. They used to read "Projects" and
     // "Experience" for the sections the bar calls Work and Journey, and
@@ -55,7 +51,7 @@ function buildCommands({ isAuthed, goLogin, go, goSection, onHome, projects, isP
     { category: 'Navigation', label: 'Go to Work', keywords: 'projects portfolio selected', action: () => goSection('projects') },
     { category: 'Navigation', label: 'Go to Journey', keywords: 'experience timeline education certifications', action: () => goSection('experience') },
     { category: 'Navigation', label: 'Go to Capabilities', keywords: 'skills tools stack what i work with', action: () => goSection('skills') },
-    { category: 'Navigation', label: 'Go to Contact', keywords: 'email message linkedin github', action: () => goSection('contact') },
+    { category: 'Navigation', label: 'Go to Contact', keywords: 'email message linkedin github hire', action: () => goSection('contact') },
     { category: 'Navigation', label: 'Go to Résumé', hint: 'Web page', keywords: 'resume cv', action: () => go('/resume') },
     { category: 'Navigation', label: 'Go to Environment', hint: 'The hero schematic, explained', keywords: 'schematic diagram network splunk active directory firewall', action: () => go('/environment') },
     { category: 'Navigation', label: 'Go to Books', hint: 'Library', keywords: 'books read guides library epub', action: () => go('/books') },
@@ -63,9 +59,8 @@ function buildCommands({ isAuthed, goLogin, go, goSection, onHome, projects, isP
   ];
 
   const actions: Command[] = [
-    // The resume is deliberately public: a recruiter should never have to make
-    // an account to read it. The email below stays gated. That is anti-scraping,
-    // not evaluation friction.
+    // The résumé is deliberately public: a recruiter should never have to make
+    // an account to read it.
     {
       category: 'Actions',
       label: 'Download résumé',
@@ -112,24 +107,8 @@ function buildCommands({ isAuthed, goLogin, go, goSection, onHome, projects, isP
         toast(reduce ? 'Reduced motion on' : 'Animations on');
       },
     },
-    { category: 'Actions', label: 'Open GitHub', keywords: 'code repo', action: () => window.open('https://github.com/vijaysinghpuwar', '_blank') },
-    { category: 'Actions', label: 'Open LinkedIn', keywords: 'social profile', action: () => window.open('https://linkedin.com/in/vijaysinghpuwar', '_blank') },
-    isAuthed
-      ? {
-          category: 'Actions',
-          label: 'Send Email',
-          keywords: 'contact mail',
-          action: () => {
-            // Assembled at call time so the address is not a bundle literal.
-            window.location.href = `mailto:${contactEmail()}`;
-          },
-        }
-      : {
-          category: 'Actions',
-          label: 'Sign in to email',
-          keywords: 'contact mail login',
-          action: goLogin,
-        },
+    { category: 'Actions', label: 'Open GitHub', keywords: 'code repo source', action: () => window.open(GITHUB_URL, '_blank', 'noopener') },
+    { category: 'Actions', label: 'Open LinkedIn', hint: 'The way to reach me', keywords: 'contact email mail message hire social profile', action: () => window.open(LINKEDIN_URL, '_blank', 'noopener') },
   ];
 
   // The section's listeners only exist on the home page. From another route the
@@ -166,7 +145,6 @@ function buildCommands({ isAuthed, goLogin, go, goSection, onHome, projects, isP
 }
 
 export function CommandPalette() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -179,11 +157,8 @@ export function CommandPalette() {
   const onHome = pathname === '/';
   const { isPentest, toggleTheme } = useTheme();
 
-  const isAuthed = !!user;
   const commands = useMemo(
     () => buildCommands({
-      isAuthed,
-      goLogin: () => navigate(loginHref()),
       go: path => navigate(path),
       goSection: id => {
         if (onHome) scrollToSection(id);
@@ -194,7 +169,7 @@ export function CommandPalette() {
       isPentest,
       toggleTheme,
     }),
-    [isAuthed, navigate, onHome, projects, isPentest, toggleTheme],
+    [navigate, onHome, isPentest, toggleTheme],
   );
 
   const filtered = useMemo(() => {

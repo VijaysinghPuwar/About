@@ -1,9 +1,9 @@
 [
   {
     "id": "recap-verse",
-    "title": "Recap Verse: Production Multi-LLM AI Platform",
-    "description": "An AI video platform that turns comic and webtoon chapters into narrated recap videos. It routes three LLM providers by task and decides who is speaking with a deterministic five-stage resolver instead of trusting the model's answer.",
-    "category": "Application Security",
+    "title": "Recap Verse: Manga Panels to Narrated Video",
+    "description": "A web app that turns comic, manga and webtoon chapters into narrated recap videos. It sends each task to one of three LLM providers, and settles who is speaking with a deterministic resolver instead of trusting the model's answer.",
+    "category": "Application Development",
     "tech": [
       "Python",
       "FastAPI",
@@ -18,16 +18,15 @@
       "Google Gemini"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "live",
     "featured": true,
     "keyResults": [
-      "Built and run alone, with paying subscribers and 2,100+ automated tests that run in CI on every pull request",
+      "Live at recapverse.com with paid plans, built and run by one person, with more than 2,000 automated tests in CI on every pull request",
       "Routes Anthropic Claude, OpenAI GPT and Google Gemini by task, falling back to the next connected provider on provider errors and never on configuration errors",
-      "A deterministic five-stage cast resolver, with no model call, replaced trusting the model's own claims about identity and who is speaking",
       "Writes are compare-and-set, so an edit a user makes during a slow model call is never overwritten",
       "Bring-your-own-key provider credentials are encrypted at rest with AES-GCM, and uploads are checked by file signature, type allow-list and size",
-      "JWT authentication with per-user ownership scoping enforced on every route, not trusted at the gateway",
-      "Five self-run stress-test rounds found and fixed an open redirect, rate limits bypassed by a spoofed X-Forwarded-For header, a missing request-body cap and HTML served from the app origin"
+      "JWT authentication, with ownership checked on every route and not only at the gateway",
+      "Five rounds of my own stress testing found and fixed an open redirect, rate limits bypassed by a spoofed X-Forwarded-For header, a missing request-body cap and HTML served from the app origin"
     ],
     "links": {
       "github": null,
@@ -44,12 +43,18 @@
       "Upload hardening",
       "Rate limiting",
       "Stress testing"
-    ]
+    ],
+    "notes": {
+      "constraint": "The model that reads a panel also claims who is in it and who is speaking. Those claims are sometimes wrong, so they cannot be saved as fact.",
+      "choice": "The model's claim is one input to a five-stage resolver that makes no model call. It matches each figure against the known cast, checks recent panels for continuity, stops one character filling two places, and ties each line to a speaker by the direction of the speech bubble's tail. A match it is unsure of stays separate.",
+      "tested": "More than 2,000 tests run in CI on every pull request. I also attacked my own deployment in five rounds and fixed what I found.",
+      "limits": "The visitor's browser encodes the video, so rendering speed depends on their machine. The repository is private, so the code behind this entry cannot be inspected."
+    }
   },
   {
     "id": "breachscope",
     "title": "BreachScope: Live Threat Intelligence Map",
-    "description": "A live threat-intelligence map built on public security feeds, with provenance and location accuracy on every record.",
+    "description": "A live map of public threat-intelligence reports. A Go API collects six free feeds and places every reported address; a React front end shows each record with its source, its licence and how precise its location is.",
     "category": "Threat Intelligence",
     "tech": [
       "Go",
@@ -62,10 +67,10 @@
     "status": "live",
     "featured": true,
     "keyResults": [
-      "Load tested locally at 20,000 requests and 200 concurrent with zero errors and zero data races",
+      "In a local load test the API served 20,000 requests at 200 concurrent with zero errors and zero data races",
       "Pulls C2 servers, malware hosts, scanners, exploited CVEs and breaches from ThreatFox, URLhaus, Feodo Tracker, SANS DShield, CISA KEV and Have I Been Pwned",
-      "The API serialises and compresses its snapshot once per refresh (1.4 MB to 175 KB) and the CDN serves it, so a spike in visitors is never a spike in requests to the feeds",
-      "Runs at $0 a month"
+      "The API serialises and compresses its snapshot once per refresh (1.4 MB to 175 KB) and the CDN serves it, so more visitors do not mean more requests to the feeds",
+      "Hosted on free plans, at $0 a month"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/BreachScope",
@@ -74,15 +79,22 @@
     },
     "image": "",
     "tags": [
-      "threat intelligence",
-      "go",
-      "react"
-    ]
+      "Threat intelligence",
+      "Data provenance",
+      "Geolocation",
+      "Load testing"
+    ],
+    "notes": {
+      "constraint": "Free IP location data names a city but publishes no accuracy for it, and some addresses resolve only to a country.",
+      "choice": "Every record says how precise its location is. When only the country is known the whole country is shaded, because a dot at its centre would mark a place nobody reported.",
+      "tested": "Go race tests, Vitest, and Playwright with axe at four screen sizes, plus the load test above.",
+      "limits": "An IP address locates a network, not a person. The load figures come from my own machine, not from live traffic. The PostgreSQL store is written but the live site does not use it yet."
+    }
   },
   {
     "id": "r2dock",
     "title": "R2Dock: Desktop Client for Cloudflare R2",
-    "description": "An open-source desktop file manager for Cloudflare R2 with crash-safe multipart uploads, resumable downloads and keys held in the OS keychain. A Rust core does all I/O; the React interface never sees a secret or a local path. No backend, no telemetry.",
+    "description": "An open-source desktop file manager for Cloudflare R2, with uploads that resume after a crash and keys held in the OS keychain. A Rust core does all the I/O; the React interface never sees a saved secret or a local path. No backend, no telemetry.",
     "category": "Application Development",
     "tech": [
       "Rust",
@@ -96,21 +108,21 @@
       "GitHub Actions"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "released",
     "featured": true,
     "keyResults": [
-      "Stress-tested before release against a local S3-compatible server: 3,000 uploads and downloads totaling 1.3 GB, and 160,000 activity-log rows written from 32 threads",
-      "About 600 automated tests in Rust and Vitest, run in CI on Windows, macOS and Linux against an in-process S3-compatible server, so no CI run touches a real bucket",
-      "Multipart uploads run up to 4 parts in parallel with per-part checksums and an on-disk journal, so a pause, dropped connection or restart resumes where it stopped",
-      "Secrets go to macOS Keychain, Windows Credential Manager or Linux Secret Service with a session-only fallback, never a plaintext file, and are never returned to the interface",
+      "Stress-tested against a local S3-compatible server: 3,000 uploads and downloads totaling 1.3 GB, and 160,000 activity-log rows written from 32 threads",
+      "About 630 automated tests in Rust and Vitest, run in CI on Windows, macOS and Linux",
+      "Uploads up to 4 parts of a file in parallel, each with a checksum, and resumes after a pause, a dropped connection or a restart",
+      "Secrets go to macOS Keychain, Windows Credential Manager or Linux Secret Service, with a session-only fallback. They are never written to a file or returned to the interface",
       "Downloads treat object names as untrusted: they cannot leave the chosen folder, never follow symlinks and never overwrite without an explicit Replace",
-      "Nine releases from v0.1.1 to v0.5.2; v0.5.0 answered an outside audit of v0.4.1, and v0.5.1 patched RUSTSEC-2026-0382 and -0383"
+      "Ten releases from v0.1.1 to v0.5.3. v0.5.0 fixed every finding of an independent audit of v0.4.1"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/R2Dock",
       "writeup": null,
       "demo": "https://github.com/VijaysinghPuwar/R2Dock/releases",
-      "video": "/videos/inside-r2dock"
+      "video": "/videos/resumable-uploads"
     },
     "image": "",
     "tags": [
@@ -120,7 +132,13 @@
       "Resumable transfers",
       "Content Security Policy",
       "Desktop app"
-    ]
+    ],
+    "notes": {
+      "constraint": "A large upload can be cut off at any point, and after a restart the app's own record may not match what R2 actually received.",
+      "choice": "Progress is written to a journal on disk as each part is saved. On resume the app asks R2 which parts it holds, keeps the ones that match the journal, and sends the rest. Before finishing, it checks that the file on disk has not changed.",
+      "tested": "Integration tests run against an S3 server inside the test process, so CI never touches a real bucket. The stress runs are separate, and their results are recorded in the repository.",
+      "limits": "The builds are not code signed yet, so macOS and Windows ask for confirmation the first time the app is opened."
+    }
   },
   {
     "id": "spoonstill",
@@ -142,10 +160,10 @@
     "keyResults": [
       "4K caption rendering cut from 604 ms to 62 ms per cue by rewriting dilate as a sliding-window max and blur as a running sum, with byte-identical output",
       "Validating a 200-scene project dropped from 11.82 s to 1.31 s (9x) after replacing a flat 20 ms poll with proportional backoff and concurrent probes",
-      "About 51,700 lines of Rust across 6 crates with 826 test functions and 39 shell exit gates that render real media through real FFmpeg",
-      "180 numbered entries in a decision log; architecture, no-shell-string and cited-decision rules are enforced by tests that fail the build",
-      "Every push runs 6 CI jobs, including cargo audit, full test suites on macOS and Windows, and both installers executed end to end",
-      "Measured the free voice service failing after 335 to 390 lines regardless of request rate, so renders wait out the limit instead of failing"
+      "About 78,000 lines of Rust across 6 crates, with 1,114 test functions and 40 end-to-end checks that render real media through FFmpeg",
+      "208 numbered decisions in the log, each with its evidence. Architecture rules are enforced by tests that fail the build",
+      "Every push runs a dependency audit, the full test suite on macOS and Windows, both install scripts, and the app updating itself on both systems",
+      "Three render logs showed the free voice service cutting off after 335 to 390 lines whatever the request rate, so renders wait out the limit instead of failing"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/spoonstill",
@@ -266,7 +284,7 @@
     "status": "completed",
     "featured": false,
     "keyResults": [
-      "Cold page load cut from about 19.6 MB to 34 KB by replacing a 19,523,366-byte PNG with a 1,020-byte SVG, with Lighthouse 100/100/100/100 in CI",
+      "Cold page load cut from about 19.6 MB to 34 KB by replacing a 19.5 MB PNG with a 1 KB SVG, with Lighthouse 100/100/100/100 in CI",
       "CSP of default-src 'none' with no unsafe-inline or unsafe-eval, made possible by self-hosting the font and dropping all 3 third-party hosts",
       "CI injects an inline script into a copy of the page and fails if it runs, so the policy is tested for effect rather than for spelling",
       "Five blocking CI jobs: lint, weight budget (critical path at most 150 KB), header checks, gitleaks across full history and Lighthouse",
@@ -291,7 +309,7 @@
   {
     "id": "trustkart",
     "title": "TrustKart: Full-Stack Store with a Virtual Wallet",
-    "description": "An online electronics store with 1,260+ real products from 128 brands, where every visitor shops with $100,000 of virtual money. React on Vercel in front of a Spring Boot API and PostgreSQL on Render.",
+    "description": "An online electronics store with more than 1,260 products from 128 brands, where every visitor shops with $100,000 of virtual money. React on Vercel in front of a Spring Boot API and PostgreSQL on Render.",
     "category": "Application Development",
     "tech": [
       "Java 21",
@@ -305,10 +323,10 @@
       "Render"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "live",
     "featured": true,
     "keyResults": [
-      "Race-tested with 12 shoppers buying the last 3 units at once: exactly 3 sold, 9 rejected, stock never negative",
+      "Race-tested locally with 12 shoppers buying the last 3 units at once: exactly 3 sold, 9 rejected, stock never negative",
       "Checkout is one database transaction that locks the wallet, re-prices every item server side and reserves stock in a fixed order, so orders never deadlock",
       "One-time order keys make a double click or a retried request return the existing order instead of creating a second one",
       "120+ server tests on real PostgreSQL and Redis via Testcontainers, plus Playwright shopping journeys on desktop and mobile in CI",
@@ -326,7 +344,13 @@
       "Concurrency",
       "Spring Security",
       "Testcontainers"
-    ]
+    ],
+    "notes": {
+      "constraint": "Several shoppers can try to buy the last units of the same product at the same moment.",
+      "choice": "Checkout is one PostgreSQL transaction. It locks the wallet, re-prices every item on the server, and reserves stock in a fixed order so that two orders cannot deadlock. A one-time order key makes a repeated request return the first order.",
+      "tested": "12 shoppers went for the last 3 units at once in a local run: 3 sold, 9 were rejected. A separate script puts 100 shoppers through checkout together and checks the ledger.",
+      "limits": "The money is virtual and nothing ships. The server is on a free plan that sleeps when idle, so the first visit can take about a minute."
+    }
   },
   {
     "id": "iptables-hardening",
@@ -497,7 +521,8 @@
       "No inbound management port: the instance is administered through Systems Manager Session Manager, so it has no SSH rule and no key pair",
       "terraform test, TFLint and Checkov run on every push without AWS credentials: 10 plan-time assertions pass, and Checkov reports 121 passed, 0 failed and 7 documented skips",
       "IMDSv2 is required, the EBS volume is encrypted, and VPC Flow Logs go to a KMS-encrypted CloudWatch Logs group",
-      "A mutation check confirms the tests fail when a deny rule is moved or IMDS is made optional"
+      "A mutation check confirms the tests fail when a deny rule is moved or IMDS is made optional",
+      "Checked at plan time only. It has not yet been deployed and validated in a live AWS account"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/Configuring-Cloud-Security-in-Amazon-Web-Services",
@@ -616,7 +641,7 @@
     "id": "kokorotts",
     "title": "KokoroTTS: Offline Text-to-Speech Prototype",
     "description": "An early desktop wrapper around the Kokoro-82M ONNX voice model. It was replaced by SetupTTS, which now ships the Kokoro voices alongside online and built-in ones. The repository is archived.",
-    "category": "Python Tools",
+    "category": "Application Development",
     "tech": [
       "Python",
       "ONNX"
@@ -652,14 +677,14 @@
       "Python"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "released",
     "featured": false,
     "keyResults": [
       "Scale tested on 40 books at once across five sites, 2,000 chapters per run, with every saved chapter audited for gaps, order, duplicates and doubled paragraphs",
       "Against version 2.2.1 on the same 40 books, average CPU fell from 272% to 142% and peak memory from 8.2 GB to 7.1 GB in the same time",
       "Follows robots.txt (RFC 9309) and Crawl-delay; the C# and Python code decide robots.txt identically on a shared conformance corpus",
       "Refuses redirects to private network addresses mid-chain, and never solves or works around a human-verification check",
-      "CI on Linux, Windows and macOS with warnings as errors; tagged releases build and self-test the Mac and Windows packages (v2.6.11, MIT)"
+      "CI on Linux, Windows and macOS with warnings as errors; tagged releases build and self-test the Mac and Windows packages (v2.6.12, MIT)"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/TOC_Extractor",
@@ -678,8 +703,8 @@
   {
     "id": "web-audio-tv",
     "title": "WebAudioTV: Audiobook Streaming Platform",
-    "description": "Streaming platform for audiobooks and long-form audio drama. Listeners play a three-level catalogue in a player that survives navigation and earn XP as they listen, publishers apply for a scoped workspace, and a PRO subscription unlocks downloads and early-access releases.",
-    "category": "Application Security",
+    "description": "A streaming site for audiobooks and long-form audio drama. Listeners play a three-level catalogue in a player that keeps going as they move around the site, publishers apply for their own workspace, and a paid plan adds downloads and early releases.",
+    "category": "Application Development",
     "tech": [
       "React 18.3",
       "TypeScript",
@@ -694,15 +719,16 @@
       "Vitest"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "live",
     "featured": false,
     "keyResults": [
-      "1,000+ commits, with 1,059 automated tests in 98 files, 100 versioned migrations and 25 Supabase edge functions (counted October 2026)",
+      "Serves about 24 GB of audio a day through a Cloudflare Worker that checks signed tickets",
       "192 Row-Level Security policies over 40 tables, with roles kept in a separate user_roles table so a self-service profile edit can never grant admin",
-      "Audio never streams from a URL carrying a Supabase JWT: an HMAC token bound to (user_id, track_id, exp) is issued from an Authorization header, re-verified at the second hop, then SigV4-signed against Cloudflare R2",
-      "tracks.drive_file_url revoked at the column level from anon and authenticated, handed back only through a SECURITY DEFINER function that checks ownership in SQL",
+      "Audio addresses never carry a session token. A signed token bound to the user, the track and an expiry time is issued first and verified again before the file is served",
+      "The source file address is revoked at the column level, and is only returned by a database function that checks ownership",
       "Non-R2 media fetches revalidate every redirect hop against an SSRF blocklist covering loopback, private ranges, link-local and cloud metadata addresses",
-      "A 48-check SQL access matrix runs as seven roles against the real migrations"
+      "A 48-check SQL access matrix runs as seven roles against the real migrations",
+      "1,059 automated tests, 100 versioned migrations and 25 edge functions, counted in October 2026"
     ],
     "links": {
       "github": null,
@@ -724,8 +750,8 @@
   {
     "id": "setuptts",
     "title": "SetupTTS: Cross-Platform Text-to-Speech Desktop App",
-    "description": "Desktop app for macOS and Windows that turns text into MP3 with Microsoft's online neural voices (300+ in 70+ languages), offline Kokoro and Piper voices, or the computer's built-in voices. No API key. Built so a long export cannot silently lose a section.",
-    "category": "Python Tools",
+    "description": "Desktop app for macOS and Windows that turns text into MP3 with Microsoft's online neural voices, offline Kokoro, Qwen3-TTS, Chatterbox and Piper voices, or the computer's built-in ones. No API key. Built so a long export cannot silently lose a section.",
+    "category": "Application Development",
     "tech": [
       "Python",
       "PySide6",
@@ -739,15 +765,12 @@
       "GitHub Actions"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "released",
     "featured": false,
     "keyResults": [
       "Assembly fails closed: before the MP3 is written the chunk ranges must tile the text exactly, every chunk must exist at its recorded size, and the audio length must be plausible for the text",
-      "25 releases up to v2.2.1, each packaged build launched with a self-test before it is published",
-      "Chunk limits are tuned per writing system. Han caps at 3,100 characters where Latin gets 10,500, because a CJK character is three UTF-8 bytes",
-      "Two no_audio failures stop retrying and subdivide the request instead of re-sending it; transient errors back off 2, 4, 8 and 16 seconds",
-      "The offline HD voices run as ONNX on the same runtime Piper uses, so they add no dependencies and behave the same on macOS and Windows",
-      "Truncation detection: the streaming client can end quietly when the connection closes mid-response, so each section is checked against the service's own sentence timing before it is accepted"
+      "26 releases up to v2.3.0, with 993 passing tests. Each packaged build is launched with a self-test before it is published",
+      "Every Kokoro and Piper model file is pinned to a fixed revision"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/setuptts",
@@ -784,10 +807,10 @@
     "featured": false,
     "keyResults": [
       "Both routers were running 192.168.0.0/24 with the same gateway IP 192.168.0.1, leaving two physically separate LANs distinguishable only by router MAC address",
-      "Diagnosis required three separate scanning vantage points, because no single host could see both LANs: two machines behind Router A and one behind Router B",
+      "Two hosts asked for the same gateway address and got two different vendor MACs. Inventories from four machines on the two LANs, compared side by side, confirmed there were two routers",
       "Mapped a dual-homed NAS present on both LANs and inventoried the services it exposed on each",
-      "Remediated by moving Router B and its NAS interface to a separate /24, which removed the duplicate subnet and gateway address",
-      "Deliverables include two inventory scanners (PowerShell and macOS shell), per-machine scan output, topology diagrams, an IEEE-style PDF report and a slide deck",
+      "Moved the second LAN to its own /24 and re-checked from the live network: one gateway MAC, one DHCP server, no duplicate addresses",
+      "Cross-platform scanners, a baseline collector, a packet summarizer and an Nmap-to-inventory parser, all tested in CI",
       "Scope was limited to inventory and connectivity on an authorized private network. The tooling performs no exploits and makes no configuration changes"
     ],
     "links": {
@@ -809,7 +832,7 @@
     "id": "jee-test-simulator",
     "title": "JEE Test Simulator: BYOK Exam Engine",
     "description": "Upload a JEE Main question paper and answer key as PDFs, have a vision-capable LLM of your choosing turn them into 75 structured questions, then sit the paper in a reproduction of the NTA exam portal. There is no database anywhere in the system.",
-    "category": "Application Security",
+    "category": "Application Development",
     "tech": [
       "Next.js",
       "TypeScript",
@@ -823,15 +846,14 @@
       "Vercel"
     ],
     "year": "2026",
-    "status": "completed",
+    "status": "archived",
     "featured": false,
     "keyResults": [
-      "BYOK credential encrypted with AES-256-GCM using the user id as additional authenticated data, so a cookie lifted from one account and replayed into another fails the tag check and returns null",
-      "No database at all: sessions are JWTs, the provider key is an httpOnly cookie, the live exam is Zustand backed by sessionStorage, saved papers are localStorage, and rate-limit buckets are an in-memory Map. Five environment variables and nothing to provision",
-      "Counts Private Use Area glyphs to decide a page needs rasterising (a Symbol-typeface pi extracts as U+F070, an integral as U+F0F2) and names the nine specific code points in the prompt so the model reads the image instead",
-      "Quality gate beyond schema validation: isWeakQuestion rejects plausible-but-useless parses, the route demands 25 questions per subject with at most 2 weak, and saving refuses to persist fewer than 75",
-      "Seven of the ten commits are attempts to fit vision transcription of a 75-question paper inside Vercel's 60-second function ceiling, resolved by issuing three separate per-subject requests of about 55 seconds each",
-      "50 tracked files and about 4,000 lines of TypeScript across 10 commits"
+      "The provider key is encrypted with AES-256-GCM using the user id as additional authenticated data, so a cookie copied into another account fails the tag check",
+      "No database: sessions are JWTs, the provider key is an httpOnly cookie, and saved papers stay in the browser",
+      "The parse endpoint takes a fixed payload and is not an open proxy to any provider; model output is validated against a schema before use",
+      "Pages whose formulas and symbols do not extract as text are sent as images, so the model reads the page instead of broken characters",
+      "The rate limiter is in memory and per instance, which the README names as the first thing to replace before heavier use"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/jee-test-simulator",

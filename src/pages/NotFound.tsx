@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 
 /*
   This page was the Vite/Lovable scaffold until now: "Oops! Page not found", a
@@ -12,10 +12,7 @@ import { Helmet } from 'react-helmet-async';
 export default function NotFound() {
   return (
     <div className="page-gutter flex min-h-[100dvh] items-center justify-center">
-      <Helmet>
-        <title>Page Not Found | Vijaysingh Puwar</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <PageHead title="Page not found" />
 
       <div className="relative w-full max-w-[440px] text-center">
         <div className="section-heading">Error 404</div>

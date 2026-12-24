@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { PageHead } from '@/components/PageHead';
 import { supabase } from '@/integrations/supabase/client';
 import {
   parseOAuthErrorFromUrl,
@@ -68,6 +69,7 @@ export default function AuthCallback() {
   if (error) {
     return (
       <div className="min-h-[100dvh] flex items-center justify-center px-4">
+        <PageHead title="Sign-in failed" />
         <div className="max-w-md text-center space-y-4">
           <h1 className="text-xl font-semibold text-foreground">
             {isConflict ? 'Account already exists' : 'Sign-in failed'}
@@ -83,6 +85,7 @@ export default function AuthCallback() {
 
   return (
     <div className="min-h-[100dvh] flex items-center justify-center">
+      <PageHead title="Signing in" />
       <Loader2 className="w-8 h-8 animate-spin text-primary" />
     </div>
   );
