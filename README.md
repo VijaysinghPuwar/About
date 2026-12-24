@@ -144,8 +144,9 @@ The site builds to static assets in `dist/`. Because routing is client-side,
 the host must rewrite unknown paths to `/index.html` or deep links will 404.
 
 Hosted by [Lovable](https://lovable.dev/projects/333daae3-0cbf-4e76-9385-c2fc173762cc),
-which follows `main`: a merge is live a minute or so later. The custom domain is
-configured under Project → Settings → Domains.
+which picks up `main` on its own but does not publish it: after a merge, press
+Publish → Publish changes in the project. The site is updated within a minute. The
+custom domain is configured under Project → Settings → Domains.
 
 ## Security
 
