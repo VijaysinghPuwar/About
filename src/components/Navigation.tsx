@@ -129,10 +129,12 @@ export function Navigation() {
       <div className="page-gutter container mx-auto flex h-16 max-w-[1180px] items-center gap-6">
         <button
           onClick={() => scrollTo('home')}
-          aria-label="Vijaysingh Puwar, back to top"
           className="flex h-11 shrink-0 items-center"
         >
           <LogoIcon size={26} withName />
+          {/* Added to the visible name rather than replacing it with a label,
+              so the button answers to the words printed on it. */}
+          <span className="sr-only">{isHomePage ? ', back to top' : ', home page'}</span>
         </button>
 
         {/* Desktop and tablet.
@@ -207,7 +209,7 @@ export function Navigation() {
 
           {/* Signed out, the bar carries no account control at all: a recruiter
               has nothing to sign in to, and the one gated thing on the site
-              (the email address) offers its own sign-in where it is used.
+              (the book reader) offers its own sign-in where it is used.
               Signed in, the avatar stays so the owner can reach /admin and get
               back out again. */}
           {user && (
@@ -348,14 +350,22 @@ export function Navigation() {
             <span className="font-mono text-[11px] text-muted-dim">projects · sound · motion</span>
           </button>
 
-          <a
-            href="/resume.pdf"
-            download
-            onClick={() => setMenuOpen(false)}
-            className="mt-3.5 flex h-[46px] flex-none items-center justify-center rounded-md bg-primary text-[15px] font-semibold text-primary-foreground"
-          >
-            Download résumé
-          </a>
+          <div className="mt-3.5 grid flex-none grid-cols-2 gap-2.5">
+            <Link
+              to="/resume"
+              className="flex h-[46px] items-center justify-center rounded-md bg-primary text-[15px] font-semibold text-primary-foreground"
+            >
+              Read résumé
+            </Link>
+            <a
+              href="/resume.pdf"
+              download
+              onClick={() => setMenuOpen(false)}
+              className="btn-outline flex h-[46px] items-center justify-center gap-2 rounded-md text-[15px] font-medium"
+            >
+              Download <span className="font-mono text-[11px] text-muted-dim">PDF</span>
+            </a>
+          </div>
 
           {user && (
             <div className="mt-3.5 flex flex-col gap-1 border-t border-border pt-3">

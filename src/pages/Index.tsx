@@ -1,13 +1,14 @@
 import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
+import { PageHead } from '@/components/PageHead';
 import { GitHubMark, LinkedInMark } from '@/components/BrandMarks';
 import { TerminalHero } from '@/components/TerminalHero';
 import { GitHubActivity } from '@/components/GitHubActivity';
 import { SecurityDiagram } from '@/components/SecurityDiagram';
 import { SectionReveal, SectionRule } from '@/components/SectionReveal';
-import { ProtectedEmail } from '@/components/ProtectedEmail';
 import { onFilterSkill } from '@/lib/portfolio-events';
 import { PROJECTS as allProjects } from '@/lib/projects';
+import { GITHUB_URL, LINKEDIN_URL, META_DESCRIPTION, NAME, ROLE } from '@/lib/profile';
 
 const SkillMatrix = lazy(() => import('@/components/SkillMatrix').then(m => ({ default: m.SkillMatrix })));
 const ExperienceTimeline = lazy(() => import('@/components/ExperienceTimeline').then(m => ({ default: m.ExperienceTimeline })));
@@ -107,19 +108,15 @@ export default function Index() {
 
   return (
     <div className="min-h-[100dvh]">
-      <Helmet>
-        <title>Vijaysingh Puwar | Cybersecurity Engineer</title>
-        <meta name="description" content="Cybersecurity engineer focused on identity, infrastructure and code: Active Directory and enterprise access, Windows and Linux hardening, and software in Python, C#/.NET, Go and Rust. M.S. Cybersecurity, Pace University, New York." />
-        <link rel="canonical" href="https://vijaysinghpuwar.com/" />
-      </Helmet>
+      <PageHead title={`${NAME} | ${ROLE}`} bare path="/" description={META_DESCRIPTION} type="profile" />
       {/* sr-only h1 establishes the page heading for SEO and screen readers; the visual hero is the terminal card */}
-      <h1 className="sr-only">Vijaysingh Puwar, Cybersecurity Engineer</h1>
+      <h1 className="sr-only">{`${NAME}, ${ROLE}`}</h1>
 
       {/* ═══════ HERO ═══════ */}
       <section id="home" aria-labelledby="home-heading" className="relative">
         <span id="home-heading" className="sr-only">Hero</span>
 
-        <div className="page-gutter container mx-auto max-w-[1180px] pb-[clamp(60px,8vw,100px)] pt-[clamp(100px,13vh,140px)]">
+        <div className="page-gutter container mx-auto max-w-[1180px] pb-[clamp(60px,8vw,100px)] pt-[84px] sm:pt-[clamp(100px,13vh,140px)]">
           {/* Terminal left, schematic right. The right column is the proof the
               first screen previously had none of: what the work is, where it
               happens now, and whether he is available, all checkable. */}
@@ -139,14 +136,10 @@ export default function Index() {
                   is not what anyone does with these: they are recognised, not
                   read, and the real glyph is recognised faster than any label.
                   The accessible name still carries the full handle, and the
-                  title shows the address on hover for anyone who wants it.
-
-                  The email is not repeated here. It has its own card in the
-                  contact section and its own `contact` command in the terminal
-                  above. */}
+                  title shows the address on hover for anyone who wants it. */}
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <a
-                  href="https://github.com/vijaysinghpuwar"
+                  href={GITHUB_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub: vijaysinghpuwar"
@@ -156,7 +149,7 @@ export default function Index() {
                   <GitHubMark className="h-[19px] w-[19px]" />
                 </a>
                 <a
-                  href="https://linkedin.com/in/vijaysinghpuwar"
+                  href={LINKEDIN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn: vijaysinghpuwar"
@@ -173,20 +166,14 @@ export default function Index() {
         </div>
       </section>
 
-      {/* ═══════ ACTIVITY ═══════ */}
-      {/* One line, between the introduction and the evidence. Not lazy: it
-          holds its place from the first frame, so the page below it does not
-          jump when GitHub answers. See the component for the failure case. */}
-      <GitHubActivity />
-
       {/* ═══════ WORK ═══════ */}
       <section id="projects" aria-label="Selected work" className="relative py-[clamp(52px,7vw,88px)]">
         <SectionRule />
         <SectionReveal className="page-gutter container mx-auto max-w-[1180px]">
           <SectionHeader
             label="Selected work"
-            title="Systems in production"
-            blurb="Built, deployed and maintained."
+            title="Projects"
+            blurb="Live products, open-source tools and network labs."
           />
 
           <Suspense fallback={<div className="h-64" />}>
@@ -204,6 +191,14 @@ export default function Index() {
               for something already in front of them. */}
         </SectionReveal>
       </section>
+
+      {/* ═══════ ACTIVITY ═══════ */}
+      {/* Under the work, not over it. Between the hero and the projects it put
+          three repository names, chosen by whatever was pushed last, ahead of
+          the four projects chosen on purpose, and on a phone it pushed the
+          first of them another 150px down. Not lazy: it holds its place from
+          the first frame. See the component for the failure case. */}
+      <GitHubActivity />
 
       {/* ═══════ JOURNEY ═══════ */}
       <section id="experience" aria-label="Experience and education" className="relative py-[clamp(52px,7vw,88px)]">
@@ -249,41 +244,37 @@ export default function Index() {
         <SectionReveal className="page-gutter container mx-auto max-w-[1180px]">
           <div className="mx-auto max-w-[620px] text-center">
             <div className="section-heading">Contact</div>
-            <h2 className="section-title mt-3">Open to security engineering roles</h2>
+            <h2 className="section-title mt-3">Open to systems and security engineering roles</h2>
             <p className="mt-3 text-[15px] text-muted-foreground">
-              New York, NY or remote. Available from January 2027.
+              New York, NY or remote. Available from January 2027. A message on LinkedIn is the
+              quickest way to reach me.
             </p>
           </div>
 
-          {/* Four routes, one row. The digital-business-card mock and the list of
-              "availabilities" padded out with pulsing dots are both gone. */}
-          <div className="mx-auto mt-8 grid max-w-[1080px] gap-3 sm:grid-cols-2 wide:grid-cols-4">
+          {/* Three routes, none of them behind an account. There is no email
+              address on the site in any form, for any visitor. */}
+          <div className="mx-auto mt-8 grid max-w-[860px] gap-3 sm:grid-cols-3">
             <a
-              href="https://github.com/vijaysinghpuwar"
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="panel panel-hover flex flex-col gap-1.5 rounded-lg border-primary px-[18px] py-4"
+            >
+              <span className="meta-label">LinkedIn</span>
+              <span className="text-[15px] text-foreground">View my LinkedIn profile</span>
+            </a>
+            <Link to="/resume" className="panel panel-hover flex flex-col gap-1.5 rounded-lg px-[18px] py-4">
+              <span className="meta-label">Résumé</span>
+              <span className="text-[15px] text-foreground">Read it, or download the PDF</span>
+            </Link>
+            <a
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="panel panel-hover flex flex-col gap-1.5 rounded-lg px-[18px] py-4"
             >
               <span className="meta-label">GitHub</span>
-              <span className="text-[15px] text-foreground">/vijaysinghpuwar</span>
-            </a>
-            <a
-              href="https://linkedin.com/in/vijaysinghpuwar"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="panel panel-hover flex flex-col gap-1.5 rounded-lg px-[18px] py-4"
-            >
-              <span className="meta-label">LinkedIn</span>
-              <span className="text-[15px] text-foreground">/in/vijaysinghpuwar</span>
-            </a>
-            <ProtectedEmail variant="card" />
-            <a
-              href="/resume.pdf"
-              download
-              className="panel panel-hover flex flex-col gap-1.5 rounded-lg px-[18px] py-4"
-            >
-              <span className="meta-label">Résumé</span>
-              <span className="text-[15px] text-foreground">Download PDF</span>
+              <span className="text-[15px] text-foreground">See the source code</span>
             </a>
           </div>
         </SectionReveal>

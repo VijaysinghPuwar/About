@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
-import { Helmet } from 'react-helmet-async';
-import { ProtectedEmail } from '@/components/ProtectedEmail';
+import { PageHead } from '@/components/PageHead';
+import { CITY, GITHUB_URL, LINKEDIN_URL, NAME, ROLE } from '@/lib/profile';
 
 /**
  * Web resume.
@@ -11,22 +11,22 @@ import { ProtectedEmail } from '@/components/ProtectedEmail';
  * generated. The PDF is printed from scripts/resume/resume.html (see the
  * command there); change both together.
  *
- * One deliberate difference: neither this page nor the PDF carries a phone
- * number or a personal email address. Both are public documents, and anything
- * printed on them is collected by scrapers within days. The header points at
- * the site, LinkedIn and GitHub instead; the contact address stays behind
- * sign-in via ProtectedEmail, as everywhere else on the site.
+ * Neither this page nor the PDF carries a phone number or an email address.
+ * Both are public documents, and anything printed on them is collected by
+ * scrapers within days. LinkedIn is the way to make contact.
+ * `scripts/verify/content-test.mjs` compares the page, the HTML and the PDF.
  */
 
 const PROFILE =
-  'Software, Systems, and Security Engineer who has run 150+ Windows and Linux servers across AWS, Azure, and on-premises environments, managed Active Directory access at R. S. Infotech and the MTA, and builds live software in Python, Go, Rust, C#/.NET, and Java. Shipped production applications with AES-GCM encrypted secrets, per-route authorization, PostgreSQL row-level security, short-lived signed URLs, CI secret scanning, and 3,000+ automated tests. Finishing an M.S. in Cybersecurity at Pace University (Dec 2026, 3.92 GPA) holding CompTIA Security+, CySA+, and Cisco CCNA certifications.';
+  'Systems and security engineer. Ran 150+ Windows and Linux servers on premises and in AWS and Azure at R. S. Infotech, managed Active Directory and MFA, and investigated incidents in Splunk. Interned at the MTA in summer 2026, handling access requests, Cisco switching and incidents for a 24/7 rail operation. Writes software in Python, C#, Go and Rust. M.S. in Cybersecurity at Pace University, December 2026 (3.92 GPA). CompTIA Security+ and CySA+, Cisco CCNA.';
 
 const SKILLS: { label: string; items: string }[] = [
-  { label: 'Languages', items: 'Python, Go, Rust, C# (.NET), Java, TypeScript, SQL, Bash, PowerShell' },
-  { label: 'Frameworks & APIs', items: 'FastAPI, Spring Boot, React, Tauri, REST APIs' },
-  { label: 'Databases & Storage', items: 'PostgreSQL, MongoDB, Redis, S3 / Cloudflare R2' },
-  { label: 'Cloud, Systems & CI/CD', items: 'AWS, Microsoft Azure, Linux, Windows Server, Docker, Terraform, GitHub Actions, GitLab CI' },
-  { label: 'Networking, IAM & Security', items: 'Cisco IOS (VLANs, OSPF, BGP), Active Directory, Group Policy (GPO), Duo MFA, Zscaler ZPA, ServiceNow, Splunk (SPL), OWASP ZAP, Nessus' },
+  { label: 'Systems & Cloud', items: 'Windows Server, Linux, AWS, Microsoft Azure, Docker, Terraform' },
+  { label: 'Identity & Security', items: 'Active Directory, Group Policy, Duo MFA, Zscaler ZPA, Splunk (SPL), OWASP ZAP, Burp Suite, Nessus' },
+  { label: 'Networking', items: 'Cisco IOS and Catalyst, VLANs, OSPF, BGP, DNS, DHCP' },
+  { label: 'Languages', items: 'Python, C# (.NET), Go, Rust, Java, TypeScript, SQL, PowerShell, Bash' },
+  { label: 'Frameworks & Data', items: 'FastAPI, Spring Boot, React, Tauri, PostgreSQL, MongoDB, Redis, Cloudflare R2' },
+  { label: 'Delivery & Support', items: 'GitHub Actions, GitLab CI, ServiceNow, Power Automate, SharePoint' },
 ];
 
 interface Role {
@@ -40,27 +40,29 @@ interface Role {
 const EXPERIENCE: Role[] = [
   {
     org: 'Metropolitan Transportation Authority (MTA)',
-    title: 'IT Network Intern',
+    title: 'Emerging Talent Intern',
     period: 'Jun 2026 – Aug 2026',
-    location: 'New York, NY, U.S.',
+    location: 'New York, NY',
     bullets: [
-      'Resolved incidents and service requests in ServiceNow for a 24/7 rail operation, isolating faults across the application, network path, access policy, and host, and wrote the operator runbook the team works from.',
-      'Built an IT request intake system with Microsoft Forms, Power Automate, and SharePoint to replace manual triage, and caught a validation defect writing wrong values before release.',
-      'Supported Cisco Catalyst switching across VLANs, access ports, and trunk ports, mapped devices, verified IP addressing and port assignments, and installed, cabled, and decommissioned servers, thin clients, and telephony equipment.',
-      'Wrote a Python NTP clock-correction service for a Rail Control Center workstation with dry-run mode, elevation checks, and rotating logs, and processed access requests for Active Directory groups, Duo MFA, and Zscaler ZPA against policy.',
+      'Resolved incidents and service requests in ServiceNow for a 24/7 rail operation, tracing faults across applications, networks, access and hosts, and wrote the operator runbook the team now works from.',
+      'Processed access requests for Active Directory groups, Duo MFA and Zscaler ZPA against policy.',
+      'Supported Cisco Catalyst switching, including VLANs and access and trunk ports, verified addressing and port assignments, and troubleshot OSPF and BGP routing on production devices.',
+      'Built a Python NTP clock-correction service for a Rail Control Center workstation, with dry-run mode, elevation checks and rotating logs.',
+      'Built an IT request intake system with Microsoft Forms, Power Automate and SharePoint, and caught a defect writing incorrect values before release.',
+      'Installed, cabled and decommissioned servers, thin clients and telephony equipment.',
     ],
   },
   {
     org: 'R. S. Infotech',
     title: 'System Engineer',
     period: 'Feb 2023 – Aug 2024',
-    location: 'Vadodara, India (Hybrid)',
+    location: 'Vadodara, India',
     bullets: [
-      'Ran 150+ Windows and Linux systems on-premises and on AWS and Azure; patched servers, handled OS imaging and build baselines, administered DNS and DHCP, and tested backup and disaster recovery.',
-      'Managed Active Directory: Group Policy (GPO), privileged group access reviews, MFA enrollment, onboarding, and offboarding.',
+      'Ran 150+ Windows and Linux servers on premises and in AWS and Azure. Patched them, handled OS imaging, build baselines, and DNS and DHCP administration, and tested backup and disaster recovery.',
+      'Managed Active Directory, including Group Policy, privileged group reviews, MFA enrollment, onboarding and offboarding.',
       'Investigated incidents in Splunk by correlating Windows event logs and network traffic, wrote SPL queries for failed authentication and suspicious activity, and tuned IDS/IPS and firewall rules to cut false positives.',
-      'Automated compliance checks, log review, and inventory in Python, PowerShell, and Bash.',
-      'Triaged SonarQube, OWASP ZAP, Burp Suite, and Nessus findings, added automated security checks to GitLab CI pipelines, and prepared evidence for audits and client security questionnaires.',
+      'Triaged SonarQube, OWASP ZAP, Burp Suite and Nessus findings and added security checks to GitLab CI.',
+      'Automated compliance checks, log review and inventory in Python, PowerShell and Bash.',
     ],
   },
   {
@@ -69,7 +71,7 @@ const EXPERIENCE: Role[] = [
     period: 'Jan 2023 – Apr 2023',
     location: 'Vadodara, India',
     bullets: [
-      'Performed HVAC heat load calculations and duct sizing, designed duct layouts and technical drawings in AutoCAD, and wrote technical reports turning calculations into clear recommendations for stakeholders.',
+      'Performed HVAC heat load calculations and duct sizing, designed duct layouts and technical drawings in AutoCAD, and wrote technical reports with design recommendations.',
     ],
   },
   {
@@ -78,7 +80,7 @@ const EXPERIENCE: Role[] = [
     period: 'Jun 2022 – Jul 2022',
     location: 'Anand, India',
     bullets: [
-      'Produced AutoCAD drawings and bills of materials for gear manufacturing, ran quality control checks against drawing specifications and tolerances, and reported design and production findings to stakeholders.',
+      'Produced AutoCAD drawings and bills of materials for gear manufacturing, ran quality control checks against drawing specifications and tolerances, and reported on design and production findings.',
     ],
   },
 ];
@@ -92,35 +94,51 @@ interface ResumeProject {
 
 const PROJECTS: ResumeProject[] = [
   {
-    name: 'Recap Verse & Web Audio TV',
+    name: 'Recap Verse and Web Audio TV',
     links: [
       { href: 'https://recapverse.com', label: 'recapverse.com' },
       { href: 'https://webaudiotv.com', label: 'webaudiotv.com' },
     ],
     bullets: [
-      'Built and ran Recap Verse in Python, FastAPI, and MongoDB, an AI video-recap and multi-provider LLM platform with paying subscribers across 17 routers, 28 services, 398 deployments, and 2,019 automated tests, using AES-GCM encrypted secrets, per-route auth checks, CI secret scanning, and deduplicated Stripe and PayPal webhooks.',
-      'Operated streaming platform Web Audio TV on PostgreSQL, Supabase, and REST APIs (with row-level security) for 1,000+ registered users and 200 daily active users; moved audio delivery off the main host to cut hosting costs by 90% and drop stream start latency to 0.35s, and tuned an 8.05s SQL query timeout down to 0.49s.',
+      'Built and run Recap Verse, a web app that turns manga panels into narrated videos, in Python, FastAPI, MongoDB and Next.js. It uses three LLM providers, AES-GCM encryption for user API keys, ownership checks on every route and deduplicated payment webhooks, with 2,000+ automated tests in CI on every pull request.',
+      'Built and run Web Audio TV, an audiobook streaming site on React, PostgreSQL and Supabase with row-level security. It serves about 24 GB of audio a day through a Cloudflare Worker that checks signed tickets.',
     ],
   },
   {
-    name: 'R2Dock – Cloudflare R2 Desktop Client',
-    links: [{ href: 'https://github.com/VijaysinghPuwar/R2Dock', label: 'github.com/VijaysinghPuwar/R2Dock' }],
+    name: 'R2Dock: Desktop Client for Cloudflare R2',
+    links: [
+      { href: 'https://github.com/VijaysinghPuwar/R2Dock', label: 'github.com/VijaysinghPuwar/R2Dock' },
+    ],
     bullets: [
-      'Created a 6-crate async Rust, Tokio, Tauri 2, React, and TypeScript desktop client for Linux, Windows, and macOS with parallel checksummed multipart uploads, disk-journaled crash recovery, local FFmpeg AV1 compression, and OS keychain credential storage behind a strict Content Security Policy.',
+      'Open-source desktop client in Rust, Tokio, Tauri 2 and React for Windows, macOS and Linux. Multipart uploads are checksummed, journaled to disk and resume after a crash, and secrets stay in the OS keychain. About 630 automated tests run in CI on all three systems.',
     ],
   },
   {
-    name: 'TrustKart – Full-Stack Technology Store',
-    links: [{ href: 'https://trustkart-xi.vercel.app', label: 'trustkart-xi.vercel.app' }],
+    name: 'TrustKart: Full-Stack Store',
+    links: [
+      { href: 'https://trustkart-xi.vercel.app', label: 'trustkart-xi.vercel.app' },
+    ],
     bullets: [
-      'Built a Dockerized store in Java 21, Spring Boot 4, PostgreSQL 17, Redis, and React across 1,260+ products (101 deployments) with single-transaction checkout, one-time order keys, and fixed-order stock locks to prevent deadlocks, passing 100 concurrent checkouts with zero overselling and 120+ JUnit 5 and Testcontainers tests.',
+      'Store with 1,260+ products in Java 21, Spring Boot 4, PostgreSQL 17, Redis and React. Checkout is one transaction with one-time order keys and a fixed stock-lock order. In a local race test, 12 shoppers went for the last 3 units: 3 sold, 9 were rejected. 120+ server tests run against real PostgreSQL and Redis.',
     ],
   },
   {
-    name: 'BreachScope & AWS Cloud Hardening',
-    links: [{ href: 'https://github.com/VijaysinghPuwar/BreachScope', label: 'github.com/VijaysinghPuwar/BreachScope' }],
+    name: 'BreachScope and AWS Hardening Lab',
+    links: [
+      { href: 'https://github.com/VijaysinghPuwar/BreachScope', label: 'github.com/VijaysinghPuwar/BreachScope' },
+    ],
     bullets: [
-      'Built a live threat-intelligence map in Go, PostgreSQL, React, and TypeScript load-tested locally at 20,000 requests with zero errors, and wrote Terraform modules to harden AWS EC2 with Security Groups, NACLs, VPC Flow Logs, IMDSv2, and CloudWatch monitoring.',
+      'Live threat intelligence map with a Go API and a React and TypeScript front end, built on six public feeds. A local load test served 20,000 requests with zero errors.',
+      'Terraform for a hardened EC2 environment with Security Groups, NACLs, VPC Flow Logs, IMDSv2 and CloudWatch, checked in CI by terraform test, TFLint and Checkov. Not yet deployed to a live account.',
+    ],
+  },
+  {
+    name: 'DC1: Data Center Network Lab',
+    links: [
+      { href: 'https://github.com/VijaysinghPuwar/enterprise-datacenter-network-lab', label: 'github.com/VijaysinghPuwar/enterprise-datacenter-network-lab' },
+    ],
+    bullets: [
+      '22-device data center network in Cisco Packet Tracer with dual cores, eBGP to two ISPs and a four-zone ASA firewall. Tested by cutting links and powering off core switches while traffic was running.',
     ],
   },
 ];
@@ -130,7 +148,7 @@ const EDUCATION = [
     school: 'Pace University',
     degree: 'Master of Science in Cybersecurity (GPA: 3.92)',
     period: 'Jan 2025 – Dec 2026',
-    location: 'New York, NY, U.S.',
+    location: 'New York, NY',
   },
   {
     school: 'G H Patel College of Engineering & Technology',
@@ -186,14 +204,11 @@ export default function Resume() {
        top padding put the name behind it, and the bar is transparent at the
        top of the page, so the two simply overlapped. */
     <div className="pb-14 pt-24 sm:pb-20 sm:pt-28">
-      <Helmet>
-        <title>Résumé | Vijaysingh Puwar</title>
-        <meta
-          name="description"
-          content="Resume of Vijaysingh Puwar, software, systems and security engineer in New York. Windows and Linux servers across AWS, Azure and on-premises, Active Directory access, and production software in Python, Go, Rust, C# and Java. M.S. Cybersecurity, Pace University. CompTIA Security+, CySA+, Cisco CCNA."
-        />
-        <link rel="canonical" href="https://vijaysinghpuwar.com/resume" />
-      </Helmet>
+      <PageHead
+        title="Résumé"
+        path="/resume"
+        description="Résumé of Vijaysingh Puwar, systems and security engineer in New York. Windows and Linux servers, Active Directory, AWS, Azure, Cisco networks and Splunk. M.S. Cybersecurity, Pace University. Security+, CySA+, CCNA."
+      />
 
       {/* The site's gutter, so this page's left edge is the bar's and the
           footer's. It had its own 16px padding and sat 4px left of both. */}
@@ -201,13 +216,13 @@ export default function Resume() {
         {/* ── Header ── */}
         <header className="mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-            Vijaysingh Puwar
+            {NAME}
           </h1>
           {/* Two statements, on two lines where they do not fit on one. As a
               single string joined by a bar it broke after the bar on a phone,
               leaving the separator hanging at the end of the first line. */}
           <p className="mt-1 text-base font-medium text-primary sm:text-lg">
-            <span className="block sm:inline">Software, Systems, and Security Engineer</span>
+            <span className="block sm:inline">{ROLE}</span>
             <span className="hidden sm:inline" aria-hidden="true"> | </span>
             <span className="block sm:inline">M.S. Cybersecurity, Pace University</span>
           </p>
@@ -215,10 +230,9 @@ export default function Resume() {
           {/* Each item is 36px tall, so on a phone the three links are
               targets and not 20px lines of text. */}
           <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm text-muted-foreground">
-            <span className="inline-flex h-9 items-center">New York, NY</span>
-            <ProtectedEmail className="h-9" />
+            <span className="inline-flex h-9 items-center">{CITY}</span>
             <a
-              href="https://github.com/VijaysinghPuwar"
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center underline-offset-4 hover:text-foreground hover:underline"
@@ -226,7 +240,7 @@ export default function Resume() {
               GitHub
             </a>
             <a
-              href="https://linkedin.com/in/vijaysinghpuwar"
+              href={LINKEDIN_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center underline-offset-4 hover:text-foreground hover:underline"

@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 */
 
 const USER = 'VijaysinghPuwar';
-const CACHE_KEY = 'vj-gh-activity-v3';
+const CACHE_KEY = 'vj-gh-activity-v4';
 const TTL = 6 * 60 * 60 * 1000;
 const DAYS = 30;
 
@@ -40,11 +40,10 @@ interface Repo {
   url: string;
 }
 
-/** One day of the chart. `repos` is what was pushed to, deduped. */
+/** One day of the chart. */
 interface Day {
   date: string;
   count: number;
-  repos: string[];
 }
 
 interface Activity {
@@ -59,8 +58,8 @@ interface Activity {
  *
  * This used to read "pushed 2d ago", which spends the words "pushed" and
  * "ago" three times over on a strip whose whole job is to be read at a glance.
- * The heading already says these are things being built, and a bare age next
- * to a repository name cannot mean anything else.
+ * The heading already says these are pushes, so a bare age next to a
+ * repository name cannot mean anything else.
  */
 function ago(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -80,7 +79,7 @@ function dayKeys(): string[] {
 
 async function load(): Promise<Activity | null> {
   const [reposRes, eventsRes] = await Promise.all([
-    fetch(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=3`),
+    fetch(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=4`),
     fetch(`https://api.github.com/users/${USER}/events/public?per_page=100`),
   ]);
 
@@ -90,15 +89,20 @@ async function load(): Promise<Activity | null> {
   const repoList = await reposRes.json();
   if (!Array.isArray(repoList) || repoList.length === 0) return null;
 
-  const repos: Repo[] = repoList.map((r: { name: string; pushed_at: string; html_url: string }) => ({
-    name: r.name,
-    when: ago(r.pushed_at),
-    url: r.html_url,
-  }));
+  // Not the repository that shares the account's name: it is the text of the
+  // GitHub profile, and an edit to it is not work on anything.
+  const repos: Repo[] = repoList
+    .filter((r: { name: string }) => r.name !== USER)
+    .slice(0, 3)
+    .map((r: { name: string; pushed_at: string; html_url: string }) => ({
+      name: r.name,
+      when: ago(r.pushed_at),
+      url: r.html_url,
+    }));
 
   const keys = dayKeys();
   const index = new Map(keys.map((k, i) => [k, i]));
-  const days: Day[] = keys.map(date => ({ date, count: 0, repos: [] }));
+  const days: Day[] = keys.map(date => ({ date, count: 0 }));
   let total = 0;
 
   if (eventsRes.ok) {
@@ -110,10 +114,6 @@ async function load(): Promise<Activity | null> {
         if (i === undefined) continue;
         days[i].count += 1;
         total += 1;
-        // The repo behind each push, so a day can say what was worked on and
-        // not merely that something was.
-        const name = String(e.repo?.name ?? '').split('/').pop();
-        if (name && !days[i].repos.includes(name)) days[i].repos.push(name);
       }
     }
   }
@@ -153,7 +153,7 @@ const PENDING: Repo[] = [
   before GitHub has answered.
 
   It used to render nothing until the data arrived and then appear, which on a
-  first visit pushed everything below the hero down by 95px on a desktop and
+  first visit pushed everything below it down by 95px on a desktop and
   150px on a phone, a second or two after the page had settled. It also wrapped
   however the three repository names happened to fall, which left the total and
   the GitHub link stranded on a second row under nothing in particular.
@@ -163,8 +163,8 @@ const PENDING: Repo[] = [
     - phone: the label and the total share a row; the repositories are a list
       beneath, one to a row, each name truncated if it has to be.
     - tablet: the same two rows, with the repositories set along the second.
-    - desktop: one row. Names shrink before anything wraps, and the third
-      repository waits for a wider screen.
+    - desktop: one row, with two repositories. Names shrink before anything
+      wraps.
 
   Until the answer lands the rows are held open by blanks and the data fades
   in over them. If GitHub never answers (rate limit, offline), the strip folds
@@ -175,8 +175,6 @@ export function GitHubActivity() {
   // Read synchronously, so a returning visitor's first frame already has it.
   const [data, setData] = useState<Activity | null>(readCache);
   const [failed, setFailed] = useState(false);
-  /** Index of the day under the cursor or keyboard focus, if any. */
-  const [active, setActive] = useState<number | null>(null);
 
   useEffect(() => {
     if (data) return;
@@ -208,11 +206,9 @@ export function GitHubActivity() {
   const profile = `https://github.com/${USER}`;
   const label = (
     <div className="flex min-w-0 items-center gap-2.5">
-      {/* Still, not pulsing. The label says the work is current; a blinking
-          light beside it was a second thing saying the same. */}
       <span aria-hidden="true" className="h-[7px] w-[7px] flex-none rounded-full bg-primary" />
       <span className="whitespace-nowrap font-mono text-[11px] tracking-[0.1em] text-muted-dim sm:text-[11.5px] sm:tracking-[0.14em]">
-        CURRENTLY BUILDING
+        RECENT PUSHES
       </span>
     </div>
   );
@@ -239,12 +235,7 @@ export function GitHubActivity() {
   const repos = data?.repos ?? PENDING;
   const days = data?.days ?? [];
   const peak = Math.max(1, ...days.map(d => d.count));
-  const shown = active === null ? null : days[active];
   const reveal = cn('transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0');
-
-  /** "25 Aug", in the reader's locale rather than an ISO string. */
-  const dayLabel = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
   return (
     <div className="page-gutter container mx-auto max-w-[1180px]">
@@ -260,9 +251,9 @@ export function GitHubActivity() {
           {repos.map((repo, i) => (
             <li
               key={ready ? repo.name : i}
-              // Three fit beside the chart from 1280px; between there and the
-              // desktop breakpoint the row has room for two.
-              className={cn('min-w-0', i === 2 && 'wide:max-xl:hidden')}
+              // Beside the chart there is room for two whole names. A third cut
+              // all of them short.
+              className={cn('min-w-0', i === 2 && 'wide:hidden')}
             >
               <a
                 href={repo.url || profile}
@@ -278,71 +269,38 @@ export function GitHubActivity() {
           ))}
         </ul>
 
-        {/* Thirty days, each one a link into that date on GitHub.
+        {/* Thirty days, as one picture.
 
-            Hovering or tabbing to a bar lifts it, dims its neighbours, and
-            prints the day in the total's place beside the chart, so nothing
-            is covered while you read across. The hit area is the full height
-            of the row, because 4px of ink is not a target.
-
-            Desktop only: on a phone the count beside it carries the same fact
-            in a tenth of the width. */}
+            Each bar used to be a link to that date on GitHub: thirty tab stops
+            four pixels wide between the projects and the rest of the page, for
+            a chart whose point is its outline. The count beside it is the
+            link. Desktop only; on a phone the count says the same thing in a
+            tenth of the width. */}
         <div
+          role="img"
+          aria-label={ready ? `Pushes per day over the last ${DAYS} days, ${data.total} in total` : 'Pushes per day'}
           className={cn('hidden h-6 flex-none items-end gap-[2px] wide:flex', reveal)}
-          onMouseLeave={() => setActive(null)}
         >
-          {days.map((day, i) => (
-            <a
+          {days.map(day => (
+            <span
               key={day.date}
-              href={`${profile}?tab=overview&from=${day.date}&to=${day.date}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setActive(i)}
-              onFocus={() => setActive(i)}
-              onBlur={() => setActive(null)}
-              aria-label={`${day.count} ${day.count === 1 ? 'push' : 'pushes'} on ${day.date}`}
-              className="flex h-6 items-end outline-offset-4"
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'block w-[4px] origin-bottom rounded-[1px] transition-[transform,opacity] duration-100 ease-out',
-                  day.count ? 'bg-primary' : 'bg-border-strong',
-                  /* The hovered bar grows from its base; the rest step back
-                     so the one being read is the one that reads. */
-                  active === i ? 'scale-x-150 scale-y-125' : active !== null && 'opacity-40',
-                )}
-                style={{ height: day.count ? `${Math.max(4, Math.round((day.count / peak) * 19))}px` : '2px' }}
-              />
-            </a>
+              className={cn('block w-[4px] rounded-[1px]', day.count ? 'bg-primary' : 'bg-border-strong')}
+              style={{ height: day.count ? `${Math.max(4, Math.round((day.count / peak) * 19))}px` : '2px' }}
+            />
           ))}
         </div>
 
-        {/* One slot, two jobs: the thirty-day total at rest, and the day under
-            the cursor while there is one. The width is reserved on a desktop
-            so the row does not reflow as you sweep across the chart. */}
         <a
           href={profile}
           target="_blank"
           rel="noopener noreferrer"
           tabIndex={ready ? undefined : -1}
-          aria-live="polite"
           className={cn(
-            'tap-44 col-start-2 row-start-1 flex-none whitespace-nowrap text-right font-mono text-[11.5px] text-muted-dim transition-colors hover:text-primary wide:min-w-[21ch]',
+            'tap-44 col-start-2 row-start-1 flex-none whitespace-nowrap text-right font-mono text-[11.5px] text-muted-dim transition-colors hover:text-primary',
             reveal,
           )}
         >
-          {shown ? (
-            <>
-              <span className="text-foreground">{dayLabel(shown.date)}</span>
-              {' · '}
-              <span className={shown.count ? 'text-primary' : undefined}>
-                {shown.count} {shown.count === 1 ? 'push' : 'pushes'}
-              </span>
-            </>
-          ) : (
-            <>{ready ? `${data.total} pushes, ${DAYS}d` : ' '} ↗</>
-          )}
+          {ready ? `${data.total} pushes, ${DAYS}d` : ' '} ↗
         </a>
       </div>
     </div>

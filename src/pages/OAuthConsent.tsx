@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { PageHead } from "@/components/PageHead";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -79,10 +79,7 @@ export default function OAuthConsent() {
 
   return (
     <div className="min-h-[100dvh] flex items-center justify-center px-4 py-24">
-      <Helmet>
-        <title>Authorize access | Vijay Singh Puwar</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
+      <PageHead title="Authorize access" />
       <div className="w-full max-w-md rounded-lg border border-border bg-card p-8">
         <div className="flex items-center gap-3 mb-6">
           <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />

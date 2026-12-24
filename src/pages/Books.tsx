@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, MoreHorizontal } from 'lucide-react';
 import {
@@ -57,14 +57,11 @@ export default function Books() {
 
   return (
     <div className="min-h-[100dvh]">
-      <Helmet>
-        <title>Books | Vijaysingh Puwar</title>
-        <meta
-          name="description"
-          content="Long-form technical guides to Vijaysingh Puwar's own software projects, each written against a specific commit and checked against the source."
-        />
-        <link rel="canonical" href="https://vijaysinghpuwar.com/books" />
-      </Helmet>
+      <PageHead
+        title="Books"
+        path="/books"
+        description="Long-form technical guides to Vijaysingh Puwar's own software projects, each written against a specific commit and checked against the source."
+      />
 
       <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-28 sm:pt-32">
         <header className="max-w-[640px]">

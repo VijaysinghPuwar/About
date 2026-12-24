@@ -43,6 +43,37 @@ export const CHANNEL_URL = 'https://www.youtube.com/@vijaysinghpuwar';
 
 export const VIDEOS: Video[] = [
   {
+    slug: 'resumable-uploads',
+    youtubeId: 'oJ4qlC_x6K0',
+    title: 'Resumable Uploads to Cloudflare R2 with Rust & Tauri | System Design',
+    kicker: 'System design · Rust',
+    summary:
+      'An upload stops at 93% when the Wi-Fi drops. The video follows how R2Dock picks it up again after you close and reopen the app: how the file is split into parts, how uploads share slots, how saved progress is checked against what R2 received, and how recovery is tested on a local S3 server.',
+    published: '2026-12-20',
+    duration: 900,
+    topics: ['System design', 'Multipart upload', 'Crash recovery', 'Concurrency', 'Rust', 'Tauri'],
+    chapters: chapters([
+      ['0:00', 'An upload stops at 93%'],
+      ['0:45', 'How R2Dock displays folders in a bucket'],
+      ['1:45', 'What React, Tauri and Rust each handle'],
+      ['3:15', 'From a click to a Rust command'],
+      ['4:25', 'How multipart uploads work'],
+      ['6:30', 'Sharing eight upload slots across files'],
+      ['7:45', 'Retrying requests and recovering after a crash'],
+      ['9:20', 'Resuming downloads and moving files'],
+      ['10:25', 'Where credentials are stored'],
+      ['11:30', 'When to compress a file with FFmpeg'],
+      ['12:35', 'Testing recovery on a local S3 server'],
+      ['13:35', 'Trade-offs of a desktop app'],
+      ['14:25', 'Finishing the upload'],
+    ]),
+    related: [
+      { label: 'System design for beginners', href: '/videos/r2dock-system-design' },
+      { label: 'Read the book', href: '/books/r2dock' },
+      { label: 'Source on GitHub', href: 'https://github.com/VijaysinghPuwar/R2Dock' },
+    ],
+  },
+  {
     slug: 'r2dock-security',
     youtubeId: 'xPSp9DzYhpQ',
     title: 'Cybersecurity for Beginners: Secure Design and Secure Coding, Explained Line by Line',

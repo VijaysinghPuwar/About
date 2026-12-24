@@ -13,12 +13,12 @@ import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
   reported real state. In their place: a schematic of the thing this person
   actually works on, and a definition list of three facts that are checkable.
 
-  The nodes are named after the systems he actually administers, not after
-  abstractions. They used to read UNTRUSTED, TRUST BOUNDARY, EDGE, IDENTITY,
-  SERVICES and TELEMETRY, which look precise and mean nothing in particular:
-  asked what TELEMETRY was, the only honest answer was "a word for logs". Named
-  as Splunk, Active Directory, Microsoft 365 and the firewall, the drawing is a
-  map of one real estate and every node is something he has logged into.
+  The nodes are named after systems on the résumé, not after abstractions.
+  They used to read UNTRUSTED, TRUST BOUNDARY, EDGE, IDENTITY, SERVICES and
+  TELEMETRY, which look precise and mean nothing in particular: asked what
+  TELEMETRY was, the only honest answer was "a word for logs". It is the general
+  shape of an enterprise network, not a map of any employer's; /environment says
+  so, and says what was done on each part and where.
 
   The schematic is the same topology in both modes; only the traced path
   changes. In security mode it traces the detection loop that ends at
@@ -86,20 +86,20 @@ const STEP_LABEL = {
   its intro, and slow enough to read each step as it lands.
 */
 /*
-  What each node is, in one sentence he would actually say.
+  What each node is, in one sentence a person would actually say.
 
   A diagram that needs a separate page to explain it has failed; a diagram
   with a tooltip has failed on every touch screen. The caption line below the
   drawing was already there and already empty, so it doubles as the readout:
   at rest it names the reading, and while a node is held it explains that
   node. Nothing is covered, nothing new is navigated to, and the sentence a
-  reader gets is the sentence he can repeat in an interview.
+  reader gets is one that holds up in an interview.
 */
 const NODE_NOTES: Record<string, string> = {
   internet: 'Everything outside the perimeter. Untrusted by default.',
   firewall: 'The edge. Where traffic is allowed in or stopped.',
   ad: 'Active Directory. Accounts, groups and access, created and revoked as staff join, move and leave.',
-  endpoints: 'Staff laptops and operations workstations across the sites.',
+  endpoints: 'Laptops, workstations and servers.',
   m365: 'Microsoft 365. Mail, files and the identities attached to them.',
   splunk: 'Where the logs land and the detections run. Click any node for the detail.',
 };
@@ -264,7 +264,9 @@ export function SecurityDiagram() {
           <svg
             viewBox="88 10 496 396"
             className="block h-auto w-full"
-            role="img"
+            /* A labelled group, not an image: everything inside an image is
+               presentational, and the six nodes are links. */
+            role="group"
             aria-label={
               isPentest
                 ? 'Schematic: an intrusion path from an untrusted network through the edge device, into published services, then laterally toward identity and endpoints inside the trust boundary'
@@ -305,7 +307,7 @@ export function SecurityDiagram() {
                   <path key={leg.d} d={leg.d} pathLength={1} style={drawStyle(leg.at, leg.dur)} />
                 ))}
               </g>
-              <g style={STEP_LABEL}>
+              <g style={STEP_LABEL} aria-hidden="true">
                 {chain.steps.map((step) => (
                   <text
                     key={step.text}
@@ -412,7 +414,7 @@ export function SecurityDiagram() {
               ))}
               {/* The ink. Inert, so the boxes above own every pixel of a
                   node including the one under the mark itself. */}
-              <g style={{ pointerEvents: 'none' }}>
+              <g style={{ pointerEvents: 'none' }} aria-hidden="true">
                 <circle style={{ transformOrigin: '544px 48px', transform: node === 'internet' ? 'scale(1.5)' : undefined, transition: 'transform .15s ease' }} cx="544" cy="48" r="4.5" fill="hsl(var(--background))" stroke={node === 'internet' ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground-dim))'} strokeWidth="1.3" />
                 <text x="544" y="30" textAnchor="middle" style={{ ...LABEL_KNOCKOUT, fill: 'hsl(var(--muted-foreground-dim))' }}>INTERNET</text>
 
@@ -487,15 +489,15 @@ export function SecurityDiagram() {
 
           Availability is the only line that breathes, because it is the only
           one of the three that can change while someone is reading it. */}
-      <dl className="border-t border-border font-mono sm:mt-4">
-        <div className="flex items-center gap-2.5 border-b border-border py-2.5 text-[11px] tracking-[0.16em] text-muted-dim">
-          <span className="text-primary" aria-hidden="true">$</span>
-          <span>cat status</span>
-        </div>
+      <div className="flex items-center gap-2.5 border-y border-border py-2.5 font-mono text-[11px] tracking-[0.16em] text-muted-dim sm:mt-4">
+        <span className="text-primary" aria-hidden="true">$</span>
+        <span>cat status</span>
+      </div>
+      <dl className="font-mono">
         {[
-          { key: 'focus', value: 'Identity · Infrastructure · Application security' },
+          { key: 'focus', value: 'Systems · Identity · Cloud · Networks' },
           { key: 'current', value: 'M.S. Cybersecurity, Pace University' },
-          { key: 'availability', value: 'Open to security engineering roles', live: true },
+          { key: 'availability', value: 'Open to systems and security roles', live: true },
         ].map(({ key, value, live }) => (
           <div
             key={key}

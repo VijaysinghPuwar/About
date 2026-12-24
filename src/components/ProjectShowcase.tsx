@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback, forwardRef } from 'react';
+import { useState, useEffect, useCallback, useRef, forwardRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Github, X, ExternalLink, ArrowRight, Search, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { onOpenProject, scrollToSection } from '@/lib/portfolio-events';
 import { lockScroll } from '@/lib/scroll-lock';
+import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { GITHUB_URL } from '@/lib/profile';
 import { usesSkill } from '@/lib/skills';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +23,16 @@ interface Project {
   links: { github: string | null; writeup: string | null; demo: string | null; video?: string | null };
   image: string;
   tags: string[];
+  /** The four cards carry these: one decision, followed from the problem to what it does not cover. */
+  notes?: { constraint: string; choice: string; tested: string; limits: string };
 }
+
+const NOTE_LABELS = [
+  ['constraint', 'The problem'],
+  ['choice', 'What I chose'],
+  ['tested', 'How it was tested'],
+  ['limits', 'What it does not cover'],
+] as const;
 
 interface ProjectShowcaseProps {
   projects: Project[];
@@ -72,6 +83,9 @@ const categoryRank = (c: string) => {
   return i === -1 ? CATEGORY_ORDER.length : i;
 };
 
+/** What it is, in one sentence. The rest of the description is in the dialog. */
+const firstSentence = (text: string) => /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+
 /** The demo link means different things; say which before the reader clicks. */
 const demoLabel = (url: string) => {
   if (/youtu\.?be/.test(url)) return 'Watch video';
@@ -114,22 +128,17 @@ const featuredRank = (id: string) => {
   return i === -1 ? Number.MAX_SAFE_INTEGER : i;
 };
 
-/** Featured cards lead with an outcome; index rows carry only a state. */
-const STATUS_LABEL: Record<string, string> = {
-  completed: 'SHIPPED',
-  'in-progress': 'IN PROGRESS',
-};
-const statusLabel = (s: string) => STATUS_LABEL[s] ?? s.replace(/-/g, ' ').toUpperCase();
+/*
+  live         a public site anyone can open now
+  released     installable builds on the repository's release page
+  completed    a lab, tool or analysis that is finished; nothing is running
+  in-progress  still being built
+  archived     kept as a record
 
-/** One metadata row inside a card. Label left, value right, hairline under. */
-function MetaRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border py-2">
-      <dt className="meta-label shrink-0">{label}</dt>
-      <dd className="text-right text-[13px] text-muted-foreground">{value}</dd>
-    </div>
-  );
-}
+  Finished coursework used to be labelled SHIPPED, the same as a product with
+  users.
+*/
+const statusLabel = (s: string) => s.replace(/-/g, ' ').toUpperCase();
 
 export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: ProjectShowcaseProps) {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -205,6 +214,11 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
     setSelectedProject(hit);
     scrollToSection('projects');
   }), [projects]);
+
+  const indexRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(indexOpen, indexRef);
+  useDialogFocus(!!selectedProject, detailRef);
 
   // Escape closes whichever layer is on top, and the page behind an open layer
   // stops scrolling. The wheel used to scroll the section under the overlay.
@@ -290,7 +304,7 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
           </button>
         )}
         <a
-          href="https://github.com/vijaysinghpuwar"
+          href={GITHUB_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md px-5 text-[14px] font-medium text-muted-foreground transition-colors hover:text-primary sm:w-auto"
@@ -320,10 +334,12 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
             onClick={closeIndex}
           >
             <div
+              ref={indexRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label="All projects"
-              className="panel relative flex h-full w-full flex-col rounded-none animate-in fade-in slide-in-from-bottom-2 duration-150 md:h-auto md:max-h-[80vh] md:w-full md:max-w-3xl md:rounded-lg"
+              className="panel relative flex h-full w-full flex-col rounded-none focus-visible:!outline-none animate-in fade-in slide-in-from-bottom-2 duration-150 md:h-auto md:max-h-[80vh] md:w-full md:max-w-3xl md:rounded-lg"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4 border-b border-border p-5 sm:px-7">
@@ -350,10 +366,10 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
                 <Search className="h-4 w-4 shrink-0 text-muted-dim group-focus-within/filter:text-primary" aria-hidden="true" />
                 <input
                   /* Focus the filter on a mouse, never on a finger. On a phone
-                     autoFocus threw the software keyboard up the instant the
+                     that threw the software keyboard up the instant the
                      index opened, which covered the list the reader had just
                      asked to see, before they had typed anything. */
-                  autoFocus={hasFinePointer()}
+                  data-initial-focus={hasFinePointer() || undefined}
                   value={indexQuery}
                   onChange={e => setIndexQuery(e.target.value)}
                   placeholder="Filter by name, category or tech…"
@@ -401,6 +417,8 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
             onClick={closeModal}
           >
             <div
+              ref={detailRef}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label={selectedProject.title}
@@ -410,7 +428,7 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
                  against a 700px viewport, hanging 8px off the bottom and
                  leaving no backdrop above or below to tap the dialog shut. The
                  index dialog above always sized itself this way; this matches. */
-              className="panel relative flex h-full w-full flex-col overflow-hidden rounded-none animate-in fade-in slide-in-from-bottom-2 duration-150 md:h-auto md:max-h-[85vh] md:w-full md:max-w-2xl md:rounded-lg"
+              className="panel relative flex h-full w-full flex-col overflow-hidden rounded-none focus-visible:!outline-none animate-in fade-in slide-in-from-bottom-2 duration-150 md:h-auto md:max-h-[85vh] md:w-full md:max-w-2xl md:rounded-lg"
               onClick={e => e.stopPropagation()}
             >
               {/* Header in flow, with the body scrolling under it, so the close
@@ -441,84 +459,96 @@ export function ProjectShowcase({ projects, skillFilter, onClearSkillFilter }: P
                 </button>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto p-6 pt-6 sm:p-8">
-                  <div>
-                    <p className="text-[14.5px] leading-[1.65] text-muted-foreground">
-                      {selectedProject.description}
-                    </p>
+              {/* Takes focus when the dialog opens, so the arrow keys and Page
+                  Down scroll the text straight away. */}
+              <div tabIndex={-1} data-initial-focus className="min-h-0 flex-1 overflow-y-auto p-6 focus-visible:!outline-none sm:p-8">
+                <p className="text-[14.5px] leading-[1.65] text-muted-foreground">
+                  {selectedProject.description}
+                </p>
 
-                    {selectedProject.keyResults?.length > 0 && (
-                      <div className="mt-6">
-                        <h4 className="meta-label">What it does</h4>
-                        <ul className="mt-3 flex flex-col gap-2.5">
-                          {selectedProject.keyResults.map(r => (
-                            <li key={r} className="flex gap-3 text-[14px] leading-[1.55] text-muted-foreground">
-                              <span className="shrink-0 text-primary" aria-hidden="true">·</span>
-                              {r}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                {/* The evidence comes before the claims. These used to sit at
+                    the very end, under the topics and the stack, which on a
+                    phone was several screens down. */}
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  {selectedProject.links.demo && (
+                    <a
+                      href={selectedProject.links.demo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-outline inline-flex h-11 items-center gap-2 rounded-md px-4 text-[13.5px] font-medium"
+                    >
+                      {demoLabel(selectedProject.links.demo)} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  {/* Only ever set for a repository that is public on GitHub.
+                      A private one carries null and renders nothing. */}
+                  {selectedProject.links.github && (
+                    <a
+                      href={selectedProject.links.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-outline inline-flex h-11 items-center gap-2 rounded-md px-4 text-[13.5px] font-medium"
+                    >
+                      <Github className="h-4 w-4" aria-hidden="true" /> View source
+                    </a>
+                  )}
+                  {/* A video plays on this site's own /videos page, in the
+                      same tab. Linking out to youtu.be in a new tab failed
+                      wherever the site runs inside a sandboxed frame (an
+                      editor preview, an embed): the popup inherits the
+                      sandbox, YouTube answers with a Cross-Origin-Opener-
+                      Policy, and Chrome shows ERR_BLOCKED_BY_RESPONSE. */}
+                  {selectedProject.links.video && (
+                    <Link
+                      to={selectedProject.links.video}
+                      onClick={closeModal}
+                      className="btn-outline inline-flex h-11 items-center gap-2 rounded-md px-4 text-[13.5px] font-medium"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> Watch video
+                    </Link>
+                  )}
+                </div>
 
-                    {selectedProject.tags?.length > 0 && (
-                      <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Topics">
-                        {selectedProject.tags.map(t => (
-                          <li key={t} className="rounded-[5px] border border-border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                            {t}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                <h4 className="meta-label mt-7">Key results</h4>
+                <ul className="mt-3 flex flex-col gap-2.5">
+                  {selectedProject.keyResults.map(r => (
+                    <li key={r} className="flex gap-3 text-[14px] leading-[1.55] text-muted-foreground">
+                      <span className="shrink-0 text-primary" aria-hidden="true">·</span>
+                      {r}
+                    </li>
+                  ))}
+                </ul>
 
-                    <dl className="mt-6 border-t border-border">
-                      <MetaRow label="Stack" value={selectedProject.tech.join(' · ')} />
-                      <MetaRow label="Year" value={selectedProject.year} />
-                      <MetaRow label="Status" value={statusLabel(selectedProject.status)} />
+                {selectedProject.notes && (
+                  <section aria-label="One decision in detail" className="mt-7 border-t border-border pt-6">
+                    <h4 className="meta-label">One decision in detail</h4>
+                    <dl className="mt-3 flex flex-col gap-4">
+                      {NOTE_LABELS.map(([key, label]) => (
+                        <div key={key}>
+                          <dt className="text-[14px] font-medium text-foreground">{label}</dt>
+                          <dd className="mt-1 text-[14px] leading-[1.6] text-muted-foreground">
+                            {selectedProject.notes?.[key]}
+                          </dd>
+                        </div>
+                      ))}
                     </dl>
+                  </section>
+                )}
 
-                    <div className="mt-6 flex flex-wrap gap-2.5">
-                      {/* A video plays on this site's own /videos page, in the
-                          same tab. Linking out to youtu.be in a new tab failed
-                          wherever the site runs inside a sandboxed frame (an
-                          editor preview, an embed): the popup inherits the
-                          sandbox, YouTube answers with a Cross-Origin-Opener-
-                          Policy, and Chrome shows ERR_BLOCKED_BY_RESPONSE. */}
-                      {selectedProject.links.video && (
-                        <Link
-                          to={selectedProject.links.video}
-                          onClick={closeModal}
-                          className="btn-outline inline-flex h-10 items-center gap-2 rounded-md px-4 text-[13.5px] font-medium"
-                        >
-                          <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> Watch video
-                        </Link>
-                      )}
-                      {selectedProject.links.demo && (
-                        <a
-                          href={selectedProject.links.demo}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-outline inline-flex h-10 items-center gap-2 rounded-md px-4 text-[13.5px] font-medium"
-                        >
-                          {demoLabel(selectedProject.links.demo)} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      )}
-                      {/* Repository links are public. links.github is only ever set for
-                          repositories that are public on GitHub. Private ones carry null
-                          and render nothing, so there is no repo to gate and no private
-                          URL in the shipped data. Those projects lead with their live site. */}
-                      {selectedProject.links.github && (
-                        <a
-                          href={selectedProject.links.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="gradient-btn inline-flex h-10 items-center gap-2 rounded-md px-4 text-[13.5px]"
-                        >
-                          <Github className="h-4 w-4" aria-hidden="true" /> View source
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                <dl className="mt-7 border-t border-border pt-5">
+                  <dt className="meta-label">Stack</dt>
+                  <dd className="mt-2 text-[13px] leading-[1.6] text-muted-foreground">{selectedProject.tech.join(' · ')}</dd>
+                </dl>
+
+                {selectedProject.tags?.length > 0 && (
+                  <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Topics">
+                    {selectedProject.tags.map(t => (
+                      <li key={t} className="rounded-[5px] border border-border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           </div>
@@ -587,12 +617,14 @@ const FeaturedCard = forwardRef<HTMLElement, { project: Project; onClick: () => 
           {project.title}
         </h3>
 
-        <p className="mt-2 line-clamp-2 text-[14px] leading-[1.55] text-muted-foreground">
-          {project.description}
+        {/* Nothing here is cut off. Both of these were clamped to two lines,
+            which on a phone ended the result the card leads with in "...". */}
+        <p className="mt-2 text-[14px] leading-[1.55] text-muted-foreground">
+          {firstSentence(project.description)}
         </p>
 
         {outcome && (
-          <p className="mt-3.5 line-clamp-2 border-l-2 border-primary pl-3 text-[13px] leading-[1.5] text-foreground">
+          <p className="mt-3.5 border-l-2 border-primary pl-3 text-[13px] leading-[1.5] text-foreground">
             {outcome}
           </p>
         )}
@@ -648,8 +680,8 @@ const IndexRow = forwardRef<HTMLButtonElement, { project: Project; onClick: () =
           <span className="block text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">
             {project.title}
           </span>
-          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-            {project.description}
+          <span className="mt-0.5 line-clamp-2 text-[13px] leading-[1.5] text-muted-foreground">
+            {firstSentence(project.description)}
           </span>
         </span>
         <span className="truncate font-mono text-[11px] text-muted-dim">

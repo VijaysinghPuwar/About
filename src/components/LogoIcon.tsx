@@ -32,11 +32,11 @@ export function LogoIcon({ size = 26, className, withName = false }: LogoIconPro
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         shapeRendering="geometricPrecision"
-        role="img"
-        aria-label="Vijaysingh Puwar"
+        /* Decoration. Everywhere it is used the name is beside it in text or in
+           the label of the control it sits in. */
+        aria-hidden="true"
         className="shrink-0"
       >
-        <title>Vijaysingh Puwar</title>
         <path
           d={HEX_PATH}
           stroke="hsl(var(--primary))"

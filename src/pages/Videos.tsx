@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -44,14 +44,11 @@ function VideoList() {
   const total = VIDEOS.reduce((sum, v) => sum + v.duration, 0);
   return (
     <div className="min-h-[100dvh]">
-      <Helmet>
-        <title>Videos | Vijaysingh Puwar</title>
-        <meta
-          name="description"
-          content="Technical videos by Vijaysingh Puwar: full courses and code walkthroughs built on real labs and real code bases, with every chapter linked."
-        />
-        <link rel="canonical" href="https://vijaysinghpuwar.com/videos" />
-      </Helmet>
+      <PageHead
+        title="Videos"
+        path="/videos"
+        description="Technical videos by Vijaysingh Puwar: full courses and code walkthroughs built on real labs and real code bases, with every chapter linked."
+      />
 
       <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-28 sm:pt-32">
         <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -191,14 +188,13 @@ function VideoPage({ video }: { video: Video }) {
 
   return (
     <div className="min-h-[100dvh]">
-      <Helmet>
-        <title>{`${video.title} | Videos | Vijaysingh Puwar`}</title>
-        <meta name="description" content={video.summary} />
-        <link rel="canonical" href={`https://vijaysinghpuwar.com/videos/${video.slug}`} />
-        <meta property="og:type" content="video.other" />
-        <meta property="og:title" content={video.title} />
-        <meta property="og:image" content={`https://vijaysinghpuwar.com${thumb(video)}`} />
-      </Helmet>
+      <PageHead
+        title={`${video.title} | Videos`}
+        path={`/videos/${video.slug}`}
+        description={video.summary}
+        image={thumb(video)}
+        type="video.other"
+      />
 
       <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-24 sm:pt-28">
         <Link
@@ -232,7 +228,7 @@ function VideoPage({ video }: { video: Video }) {
                 <button
                   type="button"
                   onClick={() => play(initialStart)}
-                  aria-label={`Play ${video.title}${initialStart ? ` from ${formatDuration(initialStart)}` : ''}`}
+                  aria-label={`Play ${video.title}${initialStart ? ` from ${formatDuration(initialStart)}` : ''}, ${formatDuration(video.duration)}`}
                   className="group relative block w-full rounded-lg text-left"
                 >
                   <Thumbnail video={video} size="lg" eager />
@@ -376,10 +372,7 @@ function VideoPage({ video }: { video: Video }) {
 function VideoNotFound() {
   return (
     <div className="page-gutter container mx-auto flex min-h-[100dvh] max-w-[640px] flex-col items-start justify-center pt-24">
-      <Helmet>
-        <title>Video not found | Vijaysingh Puwar</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
+      <PageHead title="Video not found" />
       <p className="section-heading">Channel</p>
       <h1 className="section-title mt-3">That video is not here.</h1>
       <p className="mt-4 text-muted-foreground">The link may be old, or the video may have been renamed.</p>

@@ -38,6 +38,45 @@ await wheel(page, 100, 450, 300); await sleep(400);
 let y2 = await page.eval('scrollY');
 check('project dialog: page scrolls again after closing', y2 > y1 + 50, `${y1} → ${y2}`);
 
+// the whole page can be walked with Tab alone, from the top to the last link,
+// without being held anywhere and with every stop showing where it is
+await page.goto(BASE + '/', { settle: 800 }); await page.key('Escape'); await sleep(300);
+const stops = [];
+for (let i = 0; i < 220; i++) {
+  await page.key('Tab');
+  const s = await page.eval(`(() => {
+    const e = document.activeElement; if (!e || e === document.body) return null;
+    window.__stops ??= new Map(); const n = (window.__stops.get(e) ?? 0) + 1; window.__stops.set(e, n);
+    const c = getComputedStyle(e);
+    return { n, name: (e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 40), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0, field: e.tagName === 'INPUT', footer: !!e.closest('footer') };
+  })()`);
+  if (!s || s.n > 1) { if (s) stops.push(s); break; }
+  stops.push(s);
+}
+check('keyboard: Tab goes from the top of the page to the footer', stops.some(s => s.footer) && stops.some(s => /^View details/.test(s.name)) && !stops.slice(0, -1).some(s => s.n > 1), JSON.stringify(stops.slice(-3)));
+// The prompt shows a caret instead of a ring.
+check('keyboard: every stop shows a focus ring', stops.every(s => s.ring || s.field), JSON.stringify(stops.filter(s => !s.ring && !s.field).slice(0, 4)));
+
+// a dialog takes the keyboard, keeps it, and gives it back
+const inside = `!!document.activeElement.closest('[role="dialog"]')`;
+for (const [name, open, opener] of [
+  ['project', `document.querySelector('[aria-label^="View details: R2Dock"]')`, 'View details: R2Dock'],
+  ['index', `[...document.querySelectorAll('button')].find(b => /Browse all/.test(b.textContent))`, 'Browse all'],
+]) {
+  await page.eval(`${open}.focus(), 1`);
+  await page.key('Enter', { text: '\r' }); await sleep(500);
+  check(`${name} dialog: takes focus when it opens`, await page.eval(inside));
+  const stops = await page.eval(`document.querySelectorAll('[role="dialog"] a[href], [role="dialog"] button, [role="dialog"] input').length`);
+  let kept = true;
+  for (let i = 0; i < stops + 3; i++) { await page.key('Tab'); kept &&= await page.eval(inside); }
+  check(`${name} dialog: Tab goes round inside it`, kept && stops > 0, `${stops} stops`);
+  await page.key('Tab', { modifiers: 8 });
+  check(`${name} dialog: and so does Shift+Tab`, await page.eval(inside));
+  await page.key('Escape'); await sleep(400);
+  const back = await page.eval(`(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent).trim()`);
+  check(`${name} dialog: focus returns to what opened it`, back.startsWith(opener), back);
+}
+
 // keyboard reaches a featured card
 await page.eval(`document.querySelector('[aria-label^="View details: Recap Verse"]').focus()`);
 await page.key('Enter', { text: '\r' }); await sleep(700);
@@ -69,7 +108,7 @@ check('footer section link from another page lands on the section', st.p === '/#
 await page.goto(BASE + '/', { settle: 800 }); await page.key('Escape'); await sleep(300);
 await page.key('k', { modifiers: 2 }); await sleep(500);
 check('palette opens on Ctrl+K', await page.eval(`!!document.querySelector('[aria-label="Command palette"]')`));
-for (const q of ['journey', 'capabilities', 'work', 'résumé', 'environment', 'pentest']) {
+for (const q of ['journey', 'capabilities', 'work', 'résumé', 'environment', 'pentest', 'contact', 'email']) {
   await page.eval(`(() => { const i = document.querySelector('[aria-label="Search commands"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(q)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(200);
   const n = await page.eval(`document.querySelectorAll('[aria-label="Command palette"] [data-idx]').length`);
@@ -95,6 +134,7 @@ await page.click(c.x, c.y); await sleep(400);
 check('phone menu opens', await page.eval(`!!document.getElementById('mobile-menu')`));
 await page.shot(new URL('./.out/verify/menu-375.png', import.meta.url).pathname);
 check('phone menu: mode control names both modes', await page.eval(`/SECURITY/.test(document.getElementById('mobile-menu').innerText) && /PENTEST/.test(document.getElementById('mobile-menu').innerText)`));
+check('phone menu: the résumé can be read or downloaded', await page.eval(`!!document.querySelector('#mobile-menu a[href="/resume"]') && !!document.querySelector('#mobile-menu a[href="/resume.pdf"][download]')`));
 check('phone menu: root is locked', await page.eval(`getComputedStyle(document.documentElement).overflowY === 'hidden'`));
 // a tap below the panel closes it and does not reach the page
 const below = await page.eval(`(() => { const r = document.getElementById('mobile-menu').getBoundingClientRect(); return { x: 180, y: Math.min(innerHeight - 30, r.bottom + 60) }; })()`);
@@ -121,6 +161,31 @@ await page.click(c.x, c.y); await sleep(1200);
 st = await page.eval(`({ p: location.pathname, y: Math.round(scrollY), open: !!document.getElementById('mobile-menu') })`);
 check('phone menu: Books opens at the top with the menu closed', st.p === '/books' && st.y === 0 && !st.open, JSON.stringify(st));
 check('phone: no console errors', page.errors.length === 0, JSON.stringify(page.errors.slice(0, 3)));
+await page.close();
+
+// ── what each row on the page promises is all there: nothing the projects
+//    section leads with ends in an ellipsis
+for (const [w, h, mobile] of [[320, 568, true], [375, 812, true], [768, 1024, true], [1440, 900, false]]) {
+  page = await Page.open();
+  await page.viewport({ width: w, height: h, dpr: 1, mobile });
+  await page.goto(BASE + '/', { settle: 800 }); await page.key('Escape');
+  const cut = await page.eval(`[...document.querySelectorAll('#projects article p')].filter(p => p.scrollHeight > p.clientHeight + 1 || p.innerText.trim().endsWith('…')).map(p => p.innerText.slice(0, 50))`);
+  check(`project cards @${w}: descriptions and results are shown in full`, cut.length === 0, JSON.stringify(cut));
+  await page.close();
+}
+
+// ── reduced motion, from the first frame, and mode and motion choices that last
+page = await Page.open();
+await page.viewport({ width: 1440, height: 900, dpr: 1 });
+await page.goto(BASE + '/robots.txt', { settle: 50 });
+await page.eval(`localStorage.setItem('motion', 'reduce'), 1`);
+await page.goto(BASE + '/', { settle: 60 });
+st = await page.eval(`({ m: document.documentElement.dataset.motion, prompt: getComputedStyle(document.querySelector('#home input')).visibility, running: document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().duration > 1).length })`);
+check('reduced motion: the introduction is complete at once and nothing runs', st.m === 'reduce' && st.prompt === 'visible' && st.running === 0, JSON.stringify(st));
+await page.eval(`localStorage.removeItem('motion'); localStorage.setItem('vj-mode', 'pentest'); 1`);
+await page.goto(BASE + '/', { settle: 500 });
+check('mode: the choice survives a reload', await page.eval(`document.documentElement.classList.contains('theme-pentest')`));
+await page.eval(`localStorage.setItem('vj-mode', 'security'), 1`);
 await page.close();
 
 // ── the hero figure: absent on a phone, centred under the terminal on a

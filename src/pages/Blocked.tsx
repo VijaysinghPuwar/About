@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { ShieldX, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -18,9 +18,7 @@ export default function Blocked() {
 
   return (
     <div className="page-gutter flex min-h-[100dvh] items-center justify-center py-24">
-      <Helmet>
-        <title>Access Denied | Vijaysingh Puwar</title>
-      </Helmet>
+      <PageHead title="Access denied" />
 
       <div className="relative w-full max-w-md text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
         <div className="rounded-lg border border-destructive/20 bg-card p-8 space-y-6">

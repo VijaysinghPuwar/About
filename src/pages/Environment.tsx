@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { PageHead } from '@/components/PageHead';
 import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -8,9 +8,8 @@ import { useTheme } from '@/hooks/useTheme';
 
   The diagram on the home page answers "what does this person work on" in one
   screen. This answers "and what do they actually do in it", for the reader who
-  has decided to stay. Every claim here is drawn from the same source as the
-  résumé and the timeline, so nothing on this page is a thing the site says
-  only here.
+  has decided to stay. Every line under "work" is something the timeline and
+  LinkedIn also say, with the employer named, so nothing is claimed only here.
 
   Deliberately one column of prose and mono. It is a document, not another
   grid of cards.
@@ -21,7 +20,7 @@ interface NodeDoc {
   name: string;
   what: string;
   work: string[];
-  /** What an attacker wants from it, shown in offensive mode. */
+  /** What an attacker wants from it. */
   risk: string;
 }
 
@@ -29,70 +28,68 @@ const NODES: NodeDoc[] = [
   {
     id: 'internet',
     name: 'Internet',
-    what: 'Everything outside the perimeter. Untrusted by default, including traffic that claims to come from a partner or a managed device.',
+    what: 'Everything outside the network. Nothing from here is trusted by default, including traffic that claims to come from a partner or a managed device.',
     work: [
-      'Remote access is brokered rather than routed: Zscaler ZPA publishes an application to a user, not a network to a device.',
-      'Every remote session is bound to an identity that has already passed multi-factor enrollment in Duo.',
+      'At the MTA I processed access requests for Duo MFA and Zscaler ZPA against policy. ZPA gives a person one application, not a route onto the network.',
     ],
-    risk: 'The only place an unauthenticated attacker starts. Everything after this point assumes they got through something.',
+    risk: 'Where an attacker without an account has to start.',
   },
   {
     id: 'firewall',
     name: 'Firewall and edge',
-    what: 'Where traffic is allowed in or stopped, and where the network is cut into segments so that a foothold in one place is not a foothold everywhere.',
+    what: 'Where traffic is allowed in or stopped, and where the network is cut into segments so that a foothold in one does not reach the others.',
     work: [
-      'Firewall policy and IDS/IPS maintained in a prior role, with traffic and system logs reviewed to find misconfigurations rather than waiting for an alert to find them.',
+      'At R. S. Infotech I tuned IDS/IPS and firewall rules to cut false positives.',
+      'At the MTA I supported Cisco Catalyst switching, including VLANs and access and trunk ports.',
     ],
-    risk: 'The first thing probed and the last thing to close. A rule that is too broad here is worth more to an attacker than any exploit.',
+    risk: 'A rule that is too broad. It can be used without an exploit.',
   },
   {
     id: 'ad',
     name: 'Active Directory',
-    what: 'The center of the diagram because it is the center of the estate. Accounts, groups, and what each of them is allowed to reach.',
+    what: 'Accounts, groups, and what each of them can reach. It is in the middle of the drawing because every other part asks it who someone is.',
     work: [
-      'Identity and account lifecycle: provisioning and revocation as staff join, move and leave, which is where most stale access comes from.',
-      'Group membership and Group Policy administration across Windows Server environments.',
-      'Multi-factor enrollment in Duo and application groups in Zscaler ZPA kept in step with those groups.',
+      'At R. S. Infotech I managed Active Directory: Group Policy, privileged group reviews, MFA enrollment, onboarding and offboarding.',
+      'At the MTA I processed requests for access to Active Directory groups against policy.',
     ],
-    risk: 'The objective. Access here is access to everything downstream, which is why the containment step in the loop ends by revoking it.',
+    risk: 'Usually the goal. A privileged account here reaches most of what is behind it, which is why containment starts by taking the access away.',
   },
   {
     id: 'endpoints',
     name: 'Endpoints',
-    what: 'Staff laptops and operations workstations across the sites. The largest surface and the least uniform.',
+    what: 'Laptops, workstations and servers. The largest group of machines on the network, and the least alike.',
     work: [
-      'Endpoint hardening across 150+ Windows and Linux production machines: baselines, patching, and post-change validation.',
-      'Hardware deployed and replaced at remote facilities.',
+      'At R. S. Infotech I ran 150+ Windows and Linux servers: patching, OS imaging and build baselines.',
+      'At the MTA I installed, cabled and decommissioned servers and thin clients, and built a Python clock-correction service for a Rail Control Center workstation.',
     ],
-    risk: 'Where an intrusion usually lands first, because it is the only node that opens attachments.',
+    risk: 'Often the first machine an intruder controls, because this is where people open attachments.',
   },
   {
     id: 'm365',
     name: 'Microsoft 365',
-    what: 'Mail, files, and the identities attached to them. Joined to Active Directory, so it inherits whatever is true there.',
+    what: 'Mail, files and forms, and the identities attached to them.',
     work: [
-      'Administered alongside Active Directory as one identity surface rather than two.',
-      'Access reviewed as part of the same joiner, mover and leaver process.',
+      'At the MTA I built an IT request intake system with Microsoft Forms, Power Automate and SharePoint, and caught a defect writing incorrect values before release.',
     ],
-    risk: 'Reachable from anywhere with a password, which makes it the quietest way in and the easiest place to miss a compromise.',
+    risk: 'It can be reached from anywhere with a password, so an account without MFA is the easy way in.',
   },
   {
     id: 'splunk',
-    name: 'Splunk and the log estate',
-    what: 'Where the logs land and the detections run. Nothing in this diagram is defensible without it, because nothing else can tell you what happened.',
+    name: 'Splunk',
+    what: 'Where the logs go and where the detections run.',
     work: [
-      'Failed-authentication patterns investigated with Splunk SPL in a prior role, which is the search that turns "someone tried" into "someone tried 400 times from one host".',
-      'Log analysis, configuration-compliance checking and inventory automated in Python, PowerShell and Bash.',
+      'At R. S. Infotech I investigated incidents by correlating Windows event logs and network traffic, and wrote SPL queries for failed authentication and suspicious activity.',
+      'I automated compliance checks, log review and inventory in Python, PowerShell and Bash.',
     ],
-    risk: 'The first thing a competent intruder tries to stop writing to. Gaps in it are themselves a signal.',
+    risk: 'An intruder who can will stop or clear the logs, so a gap in them is worth investigating.',
   },
 ];
 
 const LOOP = [
-  { step: '01', name: 'Collect', text: 'Endpoint, network and identity logs reach the log estate. This is the slow part, and the part that is worthless if it was never set up.' },
-  { step: '02', name: 'Detect', text: 'A search or a rule turns raw events into something worth a person’s attention. Most of the work is deciding what is not worth it.' },
-  { step: '03', name: 'Ticket', text: 'The finding becomes a ServiceNow record: triaged, worked, and closed with the remediation written down, so the next person does not start over.' },
-  { step: '04', name: 'Contain', text: 'Access is revoked in Active Directory, the account is reset, the segment is closed at the edge. The loop ends where the attacker wanted to be.' },
+  { step: '01', name: 'Collect', text: 'Endpoint, network and identity logs are sent to one place. If this was never set up, there is nothing to investigate later.' },
+  { step: '02', name: 'Detect', text: 'A search or a rule picks out the events worth a person’s attention. Much of the work is tuning out the ones that are not.' },
+  { step: '03', name: 'Ticket', text: 'The finding is recorded in ServiceNow, worked, and closed with the fix written down for the next person.' },
+  { step: '04', name: 'Contain', text: 'Access is revoked in Active Directory, the account is reset, and the affected segment is blocked at the firewall.' },
 ];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -129,13 +126,11 @@ export default function Environment() {
 
   return (
     <div className="min-h-[100dvh]">
-      <Helmet>
-        <title>The environment | Vijaysingh Puwar</title>
-        <meta
-          name="description"
-          content="How an alert moves through an enterprise estate: the firewall and edge, Active Directory, endpoints, Microsoft 365, and the log estate. Written by Vijaysingh Puwar, cybersecurity engineer in New York."
-        />
-      </Helmet>
+      <PageHead
+        title="How an alert is handled"
+        path="/environment"
+        description="How an alert moves through an enterprise network: the firewall, Active Directory, endpoints, Microsoft 365 and Splunk, and the work Vijaysingh Puwar has done on each."
+      />
 
       <div className="page-gutter container mx-auto max-w-[760px] pb-[clamp(60px,8vw,100px)] pt-[clamp(96px,12vh,132px)]">
         <div className="section-heading">
@@ -145,12 +140,12 @@ export default function Environment() {
           {isPentest ? 'How an intrusion moves' : 'How an alert is handled'}
         </h1>
         <p className="mt-4 max-w-[58ch] text-[15.5px] leading-[1.65] text-muted-foreground">
-          The schematic on the front page is the shape of an ordinary enterprise estate, named
-          after the systems I administer rather than after abstractions. This is what each node
-          is, what I do in it, and what an intrusion wants from it.
+          The drawing on the home page is the general shape of an enterprise network, not a map of
+          any employer’s. This page says what each part is, what I have done on it, and what an
+          intruder wants from it.
         </p>
 
-        <Section title="The loop">
+        <Section title="Four steps">
           <ol className="flex flex-col gap-5">
             {LOOP.map(stage => (
               <li key={stage.step} className="flex gap-4">
@@ -170,7 +165,7 @@ export default function Environment() {
           </ol>
         </Section>
 
-        <Section title="The nodes">
+        <Section title="The parts">
           <div className="flex flex-col gap-10">
             {NODES.map(n => (
               /* A small margin only. `scroll-padding-top` on the root already

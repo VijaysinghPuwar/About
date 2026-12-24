@@ -58,6 +58,7 @@ export function Footer() {
           ))}
           <Link to="/books" className={link}>Books</Link>
           <Link to="/videos" className={link}>Videos</Link>
+          <Link to="/resume" className={link}>Résumé</Link>
         </nav>
       </div>
     </footer>

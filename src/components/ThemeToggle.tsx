@@ -13,7 +13,7 @@ export function ThemeToggle({ className, onToggle }: { className?: string; onTog
   const segment = (label: string, active: boolean) => (
     <span
       className={cn(
-        'flex h-7 flex-1 items-center justify-center rounded-[4px] border px-2.5 font-mono text-[10.5px] tracking-[0.08em] transition-colors',
+        'flex h-7 flex-1 items-center justify-center rounded-[4px] border px-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors',
         active
           ? 'border-primary bg-primary-bg text-primary'
           : 'border-transparent text-muted-dim',
@@ -32,11 +32,13 @@ export function ThemeToggle({ className, onToggle }: { className?: string; onTog
     <button
       type="button"
       onClick={() => { toggleTheme(); onToggle?.(); }}
-      aria-label={isPentest ? 'Mode: pentest. Switch to security' : 'Mode: security. Switch to pentest'}
       className={cn('flex h-[34px] items-center gap-0.5 rounded-md border border-border bg-card p-0.5', className)}
     >
-      {segment('SECURITY', !isPentest)}
-      {segment('PENTEST', isPentest)}
+      {/* Named by the two words on it, so someone who works the page by voice
+          can say what they see; the rest is added for a screen reader. */}
+      {segment('Security', !isPentest)}{' '}
+      {segment('Pentest', isPentest)}
+      <span className="sr-only">{` mode switch, ${isPentest ? 'pentest' : 'security'} is on`}</span>
     </button>
   );
 }

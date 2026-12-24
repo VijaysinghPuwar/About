@@ -11,7 +11,7 @@ export default defineMcp({
   title: "vijaysinghpuwar",
   version: "0.1.0",
   instructions:
-    "Tools for Vijay Singh Puwar's cybersecurity portfolio. Use `list_projects` and `get_project` to browse security project work, `get_my_access` to check the signed-in user's access status, and `send_contact_message` to reach out.",
+    "Tools for Vijaysingh Puwar's portfolio. Use `list_projects` and `get_project` to browse the project records, `get_my_access` to check the signed-in user's access status, and `send_contact_message` to reach out.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

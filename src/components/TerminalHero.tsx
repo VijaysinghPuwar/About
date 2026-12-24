@@ -1,12 +1,13 @@
 import { memo, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { scrollToSection } from '@/lib/portfolio-events';
 import { useReducedMotion } from '@/lib/motion';
-import { useAuth } from '@/hooks/useAuth';
+import { CITY, NAME, ROLE, SUMMARY } from '@/lib/profile';
 import { useTheme } from '@/hooks/useTheme';
 import { sweepHold } from '@/lib/theme-transition';
 import {
   complete,
   runCommand,
-  MISSION,
   TOOLSETS,
   type OutputLine,
   type TerminalProject,
@@ -71,25 +72,14 @@ const BEAT = 150;
 const HOLD = 220;
 const GAP = 60;
 
-function introLines(isPentest: boolean): IntroLine[] {
+/*
+  On a phone the security-mode intro stops after the summary. The toolset took
+  another six lines there, which put both buttons below the first screen of
+  every phone the site was measured on, and it is one tap away in `skills`.
+*/
+function introLines(isPentest: boolean, narrow: boolean): IntroLine[] {
   const gap: IntroLine = { type: 'gap', text: '', pauseAfter: GAP };
-
-  return [
-    { type: 'command', text: 'whoami', pauseAfter: HOLD },
-    { type: 'output', text: 'Vijaysingh Puwar', style: 'name', pauseAfter: HOLD },
-    gap,
-    { type: 'command', text: 'cat role.txt', pauseAfter: HOLD },
-    { type: 'output', text: 'Cybersecurity Engineer', style: 'role', pauseAfter: HOLD },
-    gap,
-    // Pentest mode prints no mission: `ls offense/` is the claim, and a
-    // paragraph in front of it was restating the tools in prose.
-    ...(isPentest
-      ? []
-      : ([
-          { type: 'command', text: 'cat mission.txt', pauseAfter: BEAT },
-          { type: 'output', text: MISSION, style: 'mission', pauseAfter: HOLD },
-          gap,
-        ] as IntroLine[])),
+  const tools: IntroLine[] = [
     { type: 'command', text: isPentest ? 'ls offense/' : 'ls defense/', pauseAfter: BEAT },
     {
       type: 'output',
@@ -99,6 +89,25 @@ function introLines(isPentest: boolean): IntroLine[] {
       pauseAfter: HOLD,
     },
     gap,
+  ];
+
+  return [
+    { type: 'command', text: 'whoami', pauseAfter: HOLD },
+    { type: 'output', text: NAME, style: 'name', pauseAfter: HOLD },
+    gap,
+    { type: 'command', text: 'cat role.txt', pauseAfter: HOLD },
+    { type: 'output', text: ROLE, style: 'role', pauseAfter: HOLD },
+    gap,
+    // Pentest mode prints no mission: `ls offense/` is the claim, and a
+    // paragraph in front of it was restating the tools in prose.
+    ...(isPentest
+      ? []
+      : ([
+          { type: 'command', text: 'cat mission.txt', pauseAfter: BEAT },
+          { type: 'output', text: SUMMARY, style: 'mission', pauseAfter: HOLD },
+          gap,
+        ] as IntroLine[])),
+    ...(narrow && !isPentest ? [] : tools),
     { type: 'command', text: './connect.sh', pauseAfter: BEAT },
   ];
 }
@@ -294,7 +303,7 @@ function IntroRow({ line }: { line: IntroLine }) {
         <div className="mb-[18px] mt-1 text-[19px] font-medium tracking-[-0.012em] text-foreground">
           {line.text}{' '}
           <span className="whitespace-nowrap font-normal text-muted-dim">
-            <span className="term-sep" aria-hidden="true">· </span>New York, NY
+            <span className="term-sep" aria-hidden="true">· </span>{CITY}
           </span>
         </div>
       );
@@ -324,12 +333,18 @@ const Intro = memo(function Intro({ lines, upTo }: { lines: IntroLine[]; upTo: n
 });
 
 export function TerminalHero({ projects }: TerminalHeroProps) {
-  const { user } = useAuth();
   const { isPentest, toggleTheme } = useTheme();
   const reduced = useReducedMotion();
 
-  // Recomputed on a mode switch.
-  const lines = useMemo(() => introLines(isPentest), [isPentest]);
+  /* Touch affordances answer a touch keyboard, not a narrow window, so they key
+     off the pointer; the width stays in the test so a phone whose browser lies
+     about its pointer is still covered. */
+  const narrow = useMedia('(max-width: 639px)');
+  const coarse = useMedia('(pointer: coarse)');
+  const touch = coarse || narrow;
+
+  // Recomputed on a mode switch, and when a rotation crosses the phone width.
+  const lines = useMemo(() => introLines(isPentest, narrow), [isPentest, narrow]);
 
   /* ── interactive shell (starts once the intro has typed out) ── */
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -360,13 +375,6 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
     setCaret(prev => (prev.col === col && prev.scrollLeft === scrollLeft ? prev : { col, scrollLeft }));
   }, []);
 
-  /* Touch affordances answer a touch keyboard, not a narrow window, so they key
-     off the pointer; the width stays in the test so a phone whose browser lies
-     about its pointer is still covered. */
-  const narrow = useMedia('(max-width: 639px)');
-  const coarse = useMedia('(pointer: coarse)');
-  const touch = coarse || narrow;
-
   /* Running a command is separate from submitting the field, because the touch
      shortcut row runs commands that were never typed into it. */
   const run = useCallback((raw: string) => {
@@ -379,7 +387,6 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
 
     const { output, silent } = runCommand(input, {
       projects,
-      isAuthed: Boolean(user),
       clear: () => setEntries([]),
       history,
       isPentest,
@@ -388,7 +395,7 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
     });
 
     if (!silent) print({ input, output });
-  }, [projects, user, history, isPentest, toggleTheme, touch, print]);
+  }, [projects, history, isPentest, toggleTheme, touch, print]);
 
   const submit = useCallback(() => {
     const input = draft;
@@ -396,19 +403,27 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
     run(input);
   }, [draft, run]);
 
+  /** The draft whose candidates the last Tab printed. */
+  const listed = useRef<string | null>(null);
+
   const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Tab') listed.current = null;
     if (e.key === 'Enter') { e.preventDefault(); submit(); return; }
 
     if (e.key === 'Tab') {
-      // Shift+Tab is how a keyboard user gets back out of the field.
-      if (e.shiftKey) return;
-      e.preventDefault();
+      // Tab is also how a keyboard moves down the page, so it is only taken
+      // when it has something to do. It used to be taken every time, and a
+      // visitor without a mouse could not get past this field to the work.
+      if (e.shiftKey || !draft.trim()) return;
       const hit = complete(draft, projects);
-      if (!hit) return;
+      const several = !!hit && hit.candidates.length > 1;
+      if (!hit || (hit.value === draft && (!several || listed.current === draft))) return;
+      e.preventDefault();
       setDraft(hit.value);
-      // Several things still match: print them the way bash does, so a second
-      // Tab is an answer rather than a key that appears not to work.
-      if (hit.candidates.length > 1) {
+      // Several things still match: print them the way bash does, so the key
+      // gets an answer. Pressed again with nothing changed, it moves on.
+      if (several) {
+        listed.current = hit.value;
         print({ input: draft, output: [{ kind: 'list', items: hit.candidates }] });
       }
       return;
@@ -481,8 +496,7 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
     reading as a keyboard.
   */
   const promptRef = useRef<HTMLDivElement>(null);
-  /* The gap the docked prompt left behind in the card, the point in the
-     transcript the reader is actually typing at. */
+  /* The end of the transcript, the point the reader is actually typing at. */
   const anchorRef = useRef<HTMLDivElement>(null);
   const flowHeight = useRef(0);
   const [keyboard, setKeyboard] = useState(0);
@@ -536,8 +550,8 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
 
     const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
     // `visibleBottom` is already the keyboard's top edge; the bar sits on it,
-    // and the transcript should end where the prompt used to be, directly
-    // above it, whether that means scrolling down to it or back up to it.
+    // and the transcript should end directly above it, whether that means
+    // scrolling down to it or back up to it.
     const room = visibleBottom - bar.offsetHeight;
     const shift = anchor.getBoundingClientRect().top - room;
     if (Math.abs(shift) > 2) window.scrollBy({ top: shift, behavior: 'instant' as ScrollBehavior });
@@ -666,23 +680,27 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
   }, [phase, finishIntro]);
 
   /*
-    A new transcript arrived, which only ever means the mode changed. Type it
-    out again from the top, after the shutter, so the retype is watched rather
-    than spent behind the plates.
+    A new transcript arrived. When the mode changed, type it out again from the
+    top, after the shutter, so the retype is watched rather than spent behind
+    the plates.
 
-    Two cases skip it: a shell the reader has already used, and reduced motion,
-    where there is no shutter and no replay. Both still have to reconcile the
-    counter, because the two modes do not print the same number of lines.
+    Three cases skip it: a shell the reader has already used, reduced motion,
+    where there is no shutter and no replay, and a screen that only changed
+    width, where the same mode prints a longer or shorter intro. All three
+    still have to reconcile the counter with the new number of lines.
   */
   const holdMs = useRef(0);
   const firstTranscript = useRef(true);
+  const typedMode = useRef(isPentest);
   const used = entries.length > 0;
   useEffect(() => {
     if (firstTranscript.current) {
       firstTranscript.current = false;
       return;
     }
-    if (used || reduced) {
+    const sameMode = typedMode.current === isPentest;
+    typedMode.current = isPentest;
+    if (used || reduced || sameMode) {
       finishIntro();
       return;
     }
@@ -768,6 +786,36 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
 
   const typing = phase === 'typing' ? lines[cursor.printed] : undefined;
 
+  /* What `./connect.sh` connects to. Reserved like the prompt, and faded rather
+     than popped in. On a phone it follows the transcript directly, above the
+     prompt and its tap row: under them, both buttons were past the bottom of
+     the first screen, and most of the people who come here on a phone came for
+     one of the two. */
+  const actions = (
+    <div
+      className={
+        'mt-5 grid grid-cols-2 gap-2.5 transition-opacity duration-200 sm:flex sm:border-t sm:border-border sm:pt-5 ' +
+        (ready ? 'opacity-100' : 'invisible opacity-0')
+      }
+    >
+      <button
+        type="button"
+        onClick={() => scrollToSection('projects')}
+        className="gradient-btn inline-flex h-11 items-center justify-center gap-2.5 rounded-md px-2 text-[14px] sm:px-[18px] sm:text-[14.5px]"
+      >
+        View my work <span className="hidden font-mono sm:inline" aria-hidden="true">&#8594;</span>
+      </button>
+      {/* The page, not the file. A recruiter on a phone who tapped this got a
+          download; the page reads on any screen and has the PDF on it. */}
+      <Link
+        to="/resume"
+        className="btn-outline inline-flex h-11 items-center justify-center rounded-md px-2 text-[14px] font-medium sm:px-[18px] sm:text-[14.5px]"
+      >
+        Read résumé
+      </Link>
+    </div>
+  );
+
   return (
     <div className="w-full">
       <div ref={cardRef} className="overflow-hidden rounded-lg border border-border bg-card">
@@ -821,6 +869,11 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
             </div>
           </div>
 
+          {/* Where the transcript ends: what docking puts above the keyboard. */}
+          <div ref={anchorRef} aria-hidden="true" />
+
+          {narrow && actions}
+
           {/* The prompt. It is in the layout from the first frame, hidden until
               the intro is done, so its arrival does not move anything either. */}
           <div className={ready ? undefined : 'invisible'}>
@@ -847,7 +900,7 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
                   keyed off width alone, a tablet got a 16px field (forced by
                   the global rule) over a 13px caret grid, and the block drifted
                   further behind the text with every character. */}
-              <div className={`mt-2.5 flex items-center gap-2.5 font-mono ${touch ? 'text-[16px]' : 'text-[13px]'}`}>
+              <div className={`${narrow && !docked ? 'mt-5' : 'mt-2.5'} flex items-center gap-2.5 font-mono ${touch ? 'text-[16px]' : 'text-[13px]'}`}>
                 <span className="shrink-0 text-primary" aria-hidden="true">$</span>
                 <span className="relative flex min-w-0 flex-1 items-center overflow-hidden">
                   <input
@@ -933,41 +986,11 @@ export function TerminalHero({ projects }: TerminalHeroProps) {
 
             {/* Holds the prompt's place in the card while it is docked. */}
             {docked && (
-              <div ref={anchorRef} style={{ height: flowHeight.current }} aria-hidden="true" />
+              <div style={{ height: flowHeight.current }} aria-hidden="true" />
             )}
           </div>
 
-          {/* What `./connect.sh` connects to. Reserved like the prompt, and
-              faded rather than popped in. */}
-          <div
-            className={
-              'mt-5 flex flex-col gap-2.5 border-t border-border pt-5 transition-opacity duration-200 sm:flex-row ' +
-              (ready ? 'opacity-100' : 'invisible opacity-0')
-            }
-          >
-            <button
-              type="button"
-              onClick={() => {
-                const el = document.getElementById('projects');
-                if (el) {
-                  const top = el.getBoundingClientRect().top + window.scrollY - 72;
-                  window.scrollTo({ top, behavior: 'smooth' });
-                }
-              }}
-              className="gradient-btn inline-flex h-11 items-center justify-center gap-2.5 rounded-md px-[18px] text-[14.5px]"
-            >
-              View my work <span className="font-mono" aria-hidden="true">&#8594;</span>
-            </button>
-            {/* Public. A recruiter should never have to make an account to read
-                a resume. */}
-            <a
-              href="/resume.pdf"
-              download
-              className="btn-outline inline-flex h-11 items-center justify-center gap-2.5 rounded-md px-[18px] text-[14.5px] font-medium"
-            >
-              Download résumé <span className="font-mono text-[11px] text-muted-dim">PDF</span>
-            </a>
-          </div>
+          {!narrow && actions}
         </div>
       </div>
     </div>

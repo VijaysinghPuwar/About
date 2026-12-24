@@ -5,6 +5,7 @@
 //   node scripts/verify/terminal-test.mjs 1440x900
 //   node scripts/verify/terminal-test.mjs 375x812m      m = touch emulation
 import { Page, sleep } from './cdp.mjs';
+import { CITY, ROLE, SUMMARY } from '../../src/lib/profile.ts';
 
 const [size = '1440x900'] = process.argv.slice(2);
 const m = /^(\d+)x(\d+)(m?)$/.exec(size);
@@ -87,6 +88,21 @@ const shifts = await page.eval(`(() => {
 check('intro: nothing but the caret moved while it typed',
   Number.isFinite(shifts.fontsAt) && shifts.caretSteps > 0 && shifts.moved.length === 0, JSON.stringify(shifts));
 if (process.env.DEBUG) console.log('   shifts', JSON.stringify(shifts));
+// The two things a visitor came for are reachable without typing or signing in.
+// On a phone they used to start 900px down, below the whole terminal.
+const actions = await page.eval(`['View my work', 'Read résumé'].map(t => {
+  const el = [...document.querySelectorAll('#home a, #home button')].find(e => e.textContent.trim().startsWith(t));
+  const r = el?.getBoundingClientRect();
+  return { t, top: r ? Math.round(r.top) : null, bottom: r ? Math.round(r.bottom) : null, h: r ? Math.round(r.height) : 0 };
+})`);
+if (vp.width < 640) {
+  // The smallest phone has 568px and the introduction needs most of it: there
+  // the buttons may start at its edge, and one short flick shows them.
+  const limit = vp.height >= 700 ? vp.height : vp.height + 60;
+  check('phone: both buttons are in the first screen, and a full target', actions.every(a => a.bottom !== null && a.bottom <= limit && a.h >= 44), JSON.stringify(actions));
+} else {
+  check('both buttons are in the hero', actions.every(a => a.top !== null && a.h >= 40), JSON.stringify(actions));
+}
 // On a screen shorter than the card the prompt starts below the fold. Bring it
 // into view the way a reader would before tapping it, and measure from there.
 await page.eval(`(() => { const r = document.querySelector('#home input').getBoundingClientRect(); if (r.bottom > innerHeight - 40) window.scrollTo({ top: scrollY + r.top - innerHeight * 0.55, behavior: 'instant' }); })()`);
@@ -100,12 +116,12 @@ if (!vp.mobile) {
   check('type-anywhere: keystrokes with nothing focused reach the prompt', s.focused && s.draft === 'whoami', JSON.stringify({ f: s.focused, d: s.draft }));
   await enter(); await sleep(380);
   s = await S();
-  check('whoami prints', s.last.includes('Cybersecurity Engineer') && s.draft === '', s.last.slice(0, 80));
+  check('whoami prints', s.last.includes(ROLE) && s.draft === '', s.last.slice(0, 80));
 } else {
   const box = await page.eval(`(() => { const r = document.querySelector('#home input').getBoundingClientRect(); return { x: r.left + 30, y: r.top + r.height / 2 }; })()`);
   await page.click(box.x, box.y); await sleep(250);
   s = await run('whoami');
-  check('whoami prints', s.last.includes('Cybersecurity Engineer'), s.last.slice(0, 80));
+  check('whoami prints', s.last.includes(ROLE), s.last.slice(0, 80));
 }
 
 const invariant = (label, st) => {
@@ -123,7 +139,7 @@ check('help: long answer starts at its first line or ends at the bottom', s.top 
 invariant('after help', s);
 
 s = await run('projects');
-check('projects lists ids with taglines', /recap-verse/.test(s.last) && /Production Multi-LLM AI Platform/.test(s.last), s.last.slice(0, 80));
+check('projects lists ids with taglines', /recap-verse/.test(s.last) && /Manga Panels to Narrated Video/.test(s.last), s.last.slice(0, 80));
 invariant('after projects', s);
 
 s = await run('projects rust');
@@ -141,9 +157,11 @@ s = await run('ls nope');
 check('ls <unknown> errors', /no such directory/.test(s.last), s.last);
 
 s = await run('cat role.txt');
-check('cat role.txt', /Cybersecurity Engineer/.test(s.last), s.last);
+check('cat role.txt', s.last.includes(ROLE) && s.last.includes(CITY), s.last);
 s = await run('cat mission');
-check('cat mission (no extension)', /identity, infrastructure, and code/.test(s.last), s.last);
+check('cat mission (no extension)', s.last.replace(/\s+/g, ' ').includes(SUMMARY), s.last);
+s = await run('cat contact.txt');
+check('cat contact.txt names LinkedIn and GitHub, and no address', /linkedin\.com/.test(s.last) && /github\.com/.test(s.last) && !/@/.test(s.last), s.last);
 s = await run('cat nothing');
 check('cat <unknown> errors and lists files', /no such file/.test(s.last) && /role\.txt/.test(s.last), s.last);
 
@@ -165,7 +183,16 @@ await sleep(120);
 await page.type('c'); await page.key('Tab'); await sleep(200);
 s = await S();
 check('Tab with several matches prints the candidates', /cat/.test(s.last) && /contact/.test(s.last) && /clear/.test(s.last) && s.draft === 'c', JSON.stringify({ d: s.draft, l: s.last }));
+// The page is reachable from a keyboard: with nothing to complete, Tab leaves.
+const away = async () => { await page.key('Tab'); await sleep(120); const f = (await S()).focused; await page.eval(`document.querySelector('#home input').focus({ preventScroll: true }), 1`); return !f; };
+check('Tab again on an unchanged line moves on down the page', await away());
 await page.key('Backspace'); await sleep(80);
+check('Tab on an empty line moves on down the page', await away());
+await page.type('zzz');
+check('Tab with nothing to complete moves on down the page', await away());
+for (let i = 0; i < 3; i++) await page.key('Backspace');
+await sleep(80);
+await page.eval(`window.scrollTo({ top: ${base.scrollY}, behavior: 'instant' })`);
 await page.type('open r2'); await page.key('Tab'); await sleep(150);
 s = await S();
 check('Tab completes an argument', s.draft === 'open r2dock', JSON.stringify(s.draft));
@@ -226,6 +253,7 @@ await page.click(box2.x, box2.y); await sleep(200);
 
 s = await run('./connect.sh', 1400);
 check('./connect.sh (the banner\'s own last line) resolves', /Contact/.test(s.last) && !/not found/.test(s.last), s.last);
+check('./connect.sh says where to write', /linkedin\.com\/in\/vijaysinghpuwar/.test(s.last) && !/@/.test(s.last), s.last);
 check('./connect.sh scrolls to the contact section', s.scrollY > 500, String(s.scrollY));
 await page.eval(`window.scrollTo({top:${base.scrollY},behavior:'instant'})`); await sleep(300);
 await page.click(box2.x, box2.y); await sleep(200);
@@ -239,6 +267,19 @@ s = await run('theme defense', 3500);
 check('theme defense switches back', /theme-security/.test(s.theme), s.theme);
 s = await run('theme purple');
 check('theme <unknown> errors', /unknown mode/.test(s.last), s.last);
+
+// ── turning a phone crosses the width at which the introduction changes. It
+//    must not be typed out again, and must fit the new width.
+if (vp.width < 640) {
+  await page.goto(BASE + '/', { settle: 300 });
+  await page.key('Escape'); await sleep(300);
+  await page.viewport({ ...vp, width: vp.height, height: vp.width }); await sleep(250);
+  s = await S();
+  check('turned to landscape: the introduction is not typed again', s.ready && s.sh === s.ch && s.sw <= s.cw, JSON.stringify({ ready: s.ready, sh: s.sh, ch: s.ch }));
+  await page.viewport(vp); await sleep(250);
+  s = await S();
+  check('turned back: still finished, and still fits', s.ready && s.sh === s.ch && s.sw <= s.cw, JSON.stringify({ ready: s.ready, sh: s.sh, ch: s.ch }));
+}
 
 const errs = [...page.errors, ...page.console.filter(c => c.type === 'error').map(c => c.text)];
 check('no console errors', errs.length === 0, JSON.stringify(errs.slice(0, 3)));

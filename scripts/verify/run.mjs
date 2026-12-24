@@ -1,9 +1,10 @@
 // Runs every check against the production build. `npm run verify`.
 //
-// Builds, serves the build with `vite preview`, starts a headless Chrome, runs
-// the suites in turn and exits non-zero if any of them failed. Nothing is
-// installed: the browser is driven over the DevTools protocol with Node's own
-// WebSocket (see cdp.mjs), so it needs Node 22 or newer and Chrome.
+// Builds, serves the build with `vite preview`, starts a headless Chrome with a
+// new, empty profile, runs the suites in turn and exits non-zero if any of them
+// failed. Nothing is installed: the browser is driven over the DevTools
+// protocol with Node's own WebSocket (see cdp.mjs), so it needs Chrome and
+// Node 22.18 or newer (the content suite imports two TypeScript files).
 //
 //   npm run verify                      build, serve, test
 //   BASE=https://vijaysinghpuwar.com npm run verify      test a deployed site instead
@@ -11,39 +12,58 @@
 // Run it before every push. The repository's main branch is what the live
 // site serves.
 import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch, sleep } from './cdp.mjs';
+import { launch, PORT, sleep } from './cdp.mjs';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const children = [];
-const stop = () => { for (const c of children) { try { c.kill(); } catch { /* already gone */ } } };
+const profile = mkdtempSync(join(tmpdir(), 'about-verify-'));
+const stop = () => {
+  for (const c of children) { try { c.kill(); } catch { /* already gone */ } }
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the browser is still closing */ }
+};
 process.on('exit', stop);
-process.on('SIGINT', () => { stop(); process.exit(130); });
+process.on('SIGINT', () => process.exit(130));
+
+const answers = async url => { try { return (await fetch(url)).ok; } catch { return false; } };
+const refuse = why => { console.error(why); process.exit(1); };
+
+// A browser or a server left over from something else would be tested in place
+// of this build, and would pass.
+if (await answers(`http://127.0.0.1:${PORT}/json/version`)) refuse(`A browser is already listening on port ${PORT}. Close it, or set CDP_PORT.`);
 
 let base = process.env.BASE;
 if (!base) {
+  base = 'http://localhost:4173';
+  if (await answers(base)) refuse('Something is already serving port 4173. Stop it first: it may be an older build.');
   const build = spawnSync('npm', ['run', 'build'], { stdio: 'inherit' });
   if (build.status !== 0) process.exit(build.status ?? 1);
-  const preview = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore' });
+  // Vite's own file rather than `npx`: killing npx leaves the server running.
+  const preview = spawn(process.execPath, [here('../../node_modules/vite/bin/vite.js'), 'preview', '--port', '4173', '--strictPort'], { stdio: 'ignore' });
   children.push(preview);
-  base = 'http://localhost:4173';
-  for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(base)).ok) break; } catch { /* not up yet */ }
-    await sleep(250);
-  }
+  for (let i = 0; i < 60 && !(await answers(base)); i++) await sleep(250);
+  const served = await fetch(base).then(r => r.text()).catch(() => '');
+  if (served !== readFileSync(here('../../dist/index.html'), 'utf8')) refuse('The page being served is not the build that was just made.');
 }
 
-const { proc } = await launch({ profile: here('./.out/chrome-profile') });
+const { proc } = await launch({ profile });
 children.push(proc);
 
 const suites = [
+  ['content, résumé copies, catalogues, personal data', 'content-test.mjs'],
+  ['editor session storage', 'session-storage-test.mjs'],
   ['terminal, desktop', 'terminal-test.mjs', '1440x900'],
   ['terminal, short laptop', 'terminal-test.mjs', '1024x600'],
   ['terminal, tablet', 'terminal-test.mjs', '768x1024m'],
   ['terminal, phone', 'terminal-test.mjs', '375x812m'],
   ['terminal, small phone', 'terminal-test.mjs', '320x568m'],
-  ['navigation, dialogs, palette, menu, hero figure', 'site-test.mjs'],
-  ['sign-in state and backend requests', 'auth-test.mjs'],
+  ['navigation, dialogs, palette, menu, hero', 'site-test.mjs'],
+  ['every page, project, video and book', 'pages-test.mjs'],
+  ['backend requests and sign-in', 'auth-test.mjs'],
+  ['the reader, every chapter', 'reader-test.mjs'],
   ['layout sweep, every route at every width', 'layout-sweep.mjs'],
 ];
 
@@ -51,7 +71,7 @@ const failed = [];
 for (const [title, file, ...args] of suites) {
   console.log(`\n━━ ${title}`);
   const run = spawnSync(process.execPath, [here(`./${file}`), ...args], {
-    stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, BASE: base }, encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, BASE: base }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
   });
   // Only the failures and the totals: a passing run is a few lines long.
   const lines = run.stdout.split('\n');
@@ -61,5 +81,4 @@ for (const [title, file, ...args] of suites) {
 }
 
 console.log(failed.length ? `\nFAILED: ${failed.join('; ')}` : '\nAll suites passed.');
-stop();
 process.exit(failed.length ? 1 : 0);
