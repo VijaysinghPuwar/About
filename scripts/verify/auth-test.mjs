@@ -128,6 +128,61 @@ await p.close();
 // ── signing in, start to finish, with the sign-in service answered locally
 const google = `[...document.querySelectorAll('button')].find(b => /Google/.test(b.innerText))`;
 const chapter = '/books/r2dock/read/ch002';
+
+// The way in from the bar. For three months there was none: the only link to the
+// sign-in page was on a book, so a visitor had to find one to find it.
+const inBar = `[...document.querySelectorAll('nav a')].find(a => a.innerText.trim() === 'Sign in' && a.getBoundingClientRect().width > 0)`;
+/** Where to press it, or null if something else would take the press. */
+const pressable = `(() => {
+  const a = ${inBar}; if (!a) return null;
+  const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  return a.contains(document.elementFromPoint(x, y)) && r.height >= 44 && r.left >= 0 && r.right <= innerWidth ? { x, y } : null;
+})()`;
+for (const [size, viewport] of [['desktop', { width: 1440, height: 900, dpr: 1 }], ['phone', { width: 375, height: 812, dpr: 2, mobile: true }], ['small phone', { width: 320, height: 568, dpr: 2, mobile: true }]]) {
+  p = await openSignedIn({ session: null, viewport });
+  await p.goto(BASE + '/', { settle: 1200 });
+  check(`${size}: "Sign in" is in the bar on the home page, unopened`, !!(await p.eval(pressable)));
+  await p.goto(BASE + '/videos/ospf-course', { settle: 1200 });
+  const spot = await p.eval(pressable);
+  check(`${size}: and on every other page`, !!spot);
+  check(`${size}: showing it sends the backend nothing`, p.attempts.length === 0, JSON.stringify(p.attempts));
+  if (spot) await p.click(spot.x, spot.y);
+  check(`${size}: it opens the sign-in page, which does not link to itself`, !!(await until(p, `location.pathname === '/login' && !!document.querySelector('#email') && !(${inBar})`)), await at(p));
+  await p.eval(`${google}?.click(), 1`);
+  check(`${size}: signing in returns to the page it was pressed on`, !!(await until(p, `location.pathname === '/videos/ospf-course' && !!localStorage.getItem(${JSON.stringify(SESSION_KEY)})`)), await at(p));
+  check(`${size}: and "Sign in" is gone`, !!(await until(p, `!(${inBar})`)));
+  if (viewport.mobile) {
+    await p.eval(`document.querySelector('[aria-controls="mobile-menu"]').click(), 1`);
+    check(`${size}: the menu offers the way out`, !!(await until(p, `[...document.querySelectorAll('#mobile-menu button')].some(b => b.innerText.trim() === 'Sign out')`)));
+    await p.eval(`[...document.querySelectorAll('#mobile-menu button')].find(b => b.innerText.trim() === 'Sign out')?.click(), 1`);
+    check(`${size}: signing out brings "Sign in" back`, !!(await until(p, inBar + ' && true')));
+  }
+  await p.close();
+}
+
+// Someone already signed in never sees it, not even while the session is being
+// restored, and the links beside it do not move when the avatar arrives. At the
+// narrowest desktop bar, where the avatar used to run off the page.
+p = await openSignedIn({ viewport: { width: 980, height: 800, dpr: 1 } });
+await p.send('Page.enable');
+await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  window.__bar = { offered: 0, books: new Set() };
+  (function look() {
+    const links = [...document.querySelectorAll('nav a')].filter(a => a.getBoundingClientRect().width > 0 && !a.closest('footer'));
+    if (links.some(a => a.innerText.trim() === 'Sign in')) window.__bar.offered++;
+    const b = links.find(a => a.innerText.trim() === 'Books'); if (b && document.fonts.status === 'loaded') window.__bar.books.add(Math.round(b.getBoundingClientRect().left));
+    requestAnimationFrame(look);
+  })();` });
+await p.goto(BASE + '/videos', { settle: 2500 });
+const bar = await p.eval(`(() => {
+  const a = document.querySelector('nav button[aria-haspopup="menu"]')?.getBoundingClientRect();
+  return { offered: __bar.offered, books: [...__bar.books], avatarRight: a && Math.round(a.right), margin: Math.round(innerWidth - parseFloat(getComputedStyle(document.querySelector('nav > div')).paddingRight)), name: document.querySelector('nav button[aria-haspopup="menu"]')?.textContent };
+})()`);
+check('signed in: "Sign in" never flashes while the session is restored', bar.offered === 0, JSON.stringify(bar));
+check('signed in: the bar does not move when the avatar arrives', bar.books.length === 1, JSON.stringify(bar));
+check('signed in, 980px: the avatar is inside the page margin', bar.avatarRight > 0 && bar.avatarRight <= bar.margin, JSON.stringify(bar));
+check('signed in: the avatar says what it is', /account menu/.test(bar.name ?? ''), String(bar.name));
+await p.close();
 p = await openSignedIn({ session: null });
 await p.goto(BASE + chapter, { settle: 1200 });
 await until(p, `!!${google}`);
@@ -215,6 +270,7 @@ await p.key('Enter', { text: '\r' });
 await until(p, `!!document.querySelector('[role="menuitem"]')`, 3000);
 await p.eval(`[...document.querySelectorAll('[role="menuitem"]')].find(b => /sign out/i.test(b.innerText)).click(), 1`);
 check('signing out clears the session and the account menu', !!(await until(p, `!localStorage.getItem(${JSON.stringify(SESSION_KEY)}) && !document.querySelector('nav button[aria-haspopup="menu"]')`)));
+check('signing out puts "Sign in" back in the bar', !!(await until(p, inBar + ' && true')));
 await p.close();
 
 p = await openSignedIn({ admin: true });

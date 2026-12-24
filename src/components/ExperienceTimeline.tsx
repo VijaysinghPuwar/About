@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
 import { cn } from '@/lib/utils';
 
 /*
@@ -391,10 +392,13 @@ function CertRow({ name, org, earned }: { name: string; org: string; earned: boo
               edge whether or not there is a mark to put in front of them. */}
           <span className="flex w-6 shrink-0 translate-y-[5px] justify-center" aria-hidden="true">
             {!earned && (
-              /* A part-drawn ring, standing still. It used to spin, and a
-                 spinner means "wait, this is loading": on a line of a résumé
-                 it said the page was stuck. */
-              <svg viewBox="0 0 14 14" className="h-6 w-6 -rotate-90">
+              /* Turning, because the certification is under way. The list it is
+                 in stops it when it is off screen. With reduced motion it is a
+                 still ring, part drawn from the top. */
+              <svg
+                viewBox="0 0 14 14"
+                className="h-6 w-6 -rotate-90 animate-spin [animation-duration:2.2s] reduced:animate-none"
+              >
                 <circle cx="7" cy="7" r="5.6" fill="none" stroke="hsl(var(--border-strong))" strokeWidth="1.5" />
                 <circle
                   cx="7"
@@ -444,6 +448,7 @@ function CertRow({ name, org, earned }: { name: string; org: string; earned: boo
 
 /* ── Main Component ── */
 export function ExperienceTimeline() {
+  const certificationsRef = usePauseOffscreen<HTMLUListElement>();
   return (
     <div className="mt-10">
       <div className="relative">
@@ -457,7 +462,7 @@ export function ExperienceTimeline() {
         <p className="section-heading mb-5">
           <span className="text-primary">~/</span>CERTIFICATIONS
         </p>
-        <ul className="flex flex-col">
+        <ul ref={certificationsRef} className="flex flex-col">
           {certifications.map(cert => (
             <CertRow key={cert.name} {...cert} />
           ))}

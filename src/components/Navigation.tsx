@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LogoIcon } from '@/components/LogoIcon';
+import { loginHref } from '@/lib/auth-redirect';
 import { isReaderPath } from '@/lib/routes';
 import { lockScroll } from '@/lib/scroll-lock';
 import { emitOpenPalette } from '@/lib/portfolio-events';
@@ -29,12 +30,16 @@ const sections = [
 /** Distance the fixed bar covers, so a scrolled-to heading clears it. */
 const BAR_HEIGHT = 72;
 
+/** One link in the desktop bar. Closer together below 1080px, where the full
+    spacing and an account control do not both fit beside the name. */
+const BAR_LINK = 'relative flex h-11 items-center px-[9px] text-[14px] transition-colors min-[1080px]:px-[13px]';
+
 export function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const location = useLocation();
-  const { user, profile, isAdmin, signOut } = useAuth();
+  const { user, profile, loading, isAdmin, signOut } = useAuth();
   const isHomePage = location.pathname === '/';
   const onBooks = location.pathname.startsWith('/books');
   const onVideos = location.pathname.startsWith('/videos');
@@ -117,6 +122,21 @@ export function Navigation() {
     ? profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
     : user?.email?.[0]?.toUpperCase() || '?';
 
+  // Not while a stored session is being restored, or everyone who is signed in
+  // would see "Sign in" for a moment on every page; and not on the sign-in
+  // pages, where it would lead to the page it is on.
+  const offerSignIn = !user && !loading && !/^\/(login|auth\/)/.test(location.pathname);
+  // A link and nothing more: the auth client is loaded by the page it opens.
+  const signIn = (className: string) => (
+    <Link
+      to={loginHref(location.pathname + location.search + location.hash)}
+      onClick={() => setMenuOpen(false)}
+      className={cn('flex h-11 shrink-0 items-center px-[13px] text-[14px] font-medium text-foreground transition-colors hover:text-primary', className)}
+    >
+      Sign in
+    </Link>
+  );
+
   return (
     // Solid on scroll rather than translucent-with-blur: the rule grid behind
     // the hero was showing through the bar and vibrating against the nav text.
@@ -126,7 +146,7 @@ export function Navigation() {
       'fixed top-0 z-50 w-full border-b transition-colors duration-200',
       scrolled || menuOpen ? 'border-border bg-background' : 'border-transparent bg-transparent'
     )}>
-      <div className="page-gutter container mx-auto flex h-16 max-w-[1180px] items-center gap-6">
+      <div className="page-gutter container mx-auto flex h-16 max-w-[1180px] items-center gap-3 wide:gap-6">
         <button
           onClick={() => scrollTo('home')}
           className="flex h-11 shrink-0 items-center"
@@ -152,7 +172,7 @@ export function Navigation() {
                 onClick={() => scrollTo(item.id)}
                 aria-current={activeSection === item.id ? 'true' : undefined}
                 className={cn(
-                  'relative flex h-11 items-center px-[13px] text-[14px] transition-colors',
+                  BAR_LINK,
                   activeSection === item.id
                     ? 'text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -160,12 +180,12 @@ export function Navigation() {
               >
                 {item.name}
                 {activeSection === item.id && (
-                  <span className="absolute bottom-[13px] left-[13px] right-[13px] h-px bg-primary" />
+                  <span className="absolute inset-x-[9px] bottom-[13px] h-px bg-primary min-[1080px]:inset-x-[13px]" />
                 )}
               </button>
             ))
           ) : (
-            <Link to="/" className="flex h-11 items-center px-[13px] text-[14px] text-muted-foreground transition-colors hover:text-foreground">
+            <Link to="/" className={cn(BAR_LINK, 'text-muted-foreground hover:text-foreground')}>
               ← Back home
             </Link>
           )}
@@ -175,24 +195,24 @@ export function Navigation() {
             to="/books"
             aria-current={onBooks ? 'page' : undefined}
             className={cn(
-              'relative flex h-11 items-center px-[13px] text-[14px] transition-colors',
+              BAR_LINK,
               onBooks ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
           >
             Books
-            {onBooks && <span className="absolute bottom-[13px] left-[13px] right-[13px] h-px bg-primary" />}
+            {onBooks && <span className="absolute inset-x-[9px] bottom-[13px] h-px bg-primary min-[1080px]:inset-x-[13px]" />}
           </Link>
 
           <Link
             to="/videos"
             aria-current={onVideos ? 'page' : undefined}
             className={cn(
-              'relative flex h-11 items-center px-[13px] text-[14px] transition-colors',
+              BAR_LINK,
               onVideos ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
           >
             Videos
-            {onVideos && <span className="absolute bottom-[13px] left-[13px] right-[13px] h-px bg-primary" />}
+            {onVideos && <span className="absolute inset-x-[9px] bottom-[13px] h-px bg-primary min-[1080px]:inset-x-[13px]" />}
           </Link>
 
           <a
@@ -200,26 +220,27 @@ export function Navigation() {
             download
             className="btn-outline ml-3.5 inline-flex h-[34px] items-center gap-2 rounded-md px-[15px] text-[13.5px] font-medium"
           >
-            Résumé <span className="font-mono text-[11px] text-muted-dim">PDF</span>
+            Résumé <span className="hidden font-mono text-[11px] text-muted-dim min-[1080px]:inline">PDF</span>
           </a>
 
           <div className="ml-2.5">
             <ThemeToggle />
           </div>
 
-          {/* Signed out, the bar carries no account control at all: a recruiter
-              has nothing to sign in to, and the one gated thing on the site
-              (the book reader) offers its own sign-in where it is used.
-              Signed in, the avatar stays so the owner can reach /admin and get
-              back out again. */}
+          {/* The account's place in the bar: "Sign in", or the avatar it turns
+              into. Between the two, while a session is being restored, the
+              avatar's width is held so the links do not move when it comes. */}
+          {offerSignIn && signIn('-mr-[13px] ml-1')}
+          {!user && loading && <span className="ml-1.5 h-8 w-8" aria-hidden="true" />}
           {user && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="ml-1.5 h-8 w-8 rounded-full p-0">
                   <Avatar className="h-8 w-8 border border-border">
-                    <AvatarImage src={profile?.avatar_url || undefined} />
+                    <AvatarImage src={profile?.avatar_url || undefined} alt="" />
                     <AvatarFallback className="bg-muted text-xs">{userInitials}</AvatarFallback>
                   </Avatar>
+                  <span className="sr-only"> account menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48 border-border bg-card">
@@ -245,14 +266,15 @@ export function Navigation() {
 
         {/* Mobile. The mode switch is in the menu, where there is room to
             name both modes; see ThemeToggle. */}
-        <div className="ml-auto flex items-center gap-2 wide:hidden">
+        <div className="ml-auto flex items-center gap-1 wide:hidden">
+          {offerSignIn && signIn('px-[9px]')}
           <button
             type="button"
             onClick={() => setMenuOpen(o => !o)}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-card"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-card"
           >
             {/* Three rules rather than a glyph, so the closed and open states
                 are the same object rotated instead of two different icons. */}
