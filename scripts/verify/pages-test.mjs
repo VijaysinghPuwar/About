@@ -2,7 +2,8 @@
 // rather than a list kept here, so a new entry is covered the day it is added.
 //
 //   node scripts/verify/pages-test.mjs                  against http://localhost:4173
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Page, sleep } from './cdp.mjs';
 import { NAME, ROLE, SITE_URL } from '../../src/lib/profile.ts';
 import { VIDEOS } from '../../src/data/videos.ts';
@@ -54,6 +55,32 @@ for (const route of ['/login', '/blocked', '/auth/callback?error=access_denied',
   const h = await page.eval(HEAD);
   check(`${route}: kept out of search results`, h.robots.length === 1 && /noindex/.test(h.robots[0]) && h.canonical.length === 0, JSON.stringify({ robots: h.robots, canonical: h.canonical, title: h.title }));
 }
+await page.close();
+
+// ── every image the site serves can be drawn, and the two icons are one mark.
+//    The SVG icon was malformed for months: nothing on a page uses it, so no
+//    page looked wrong, and the tab showed whatever favicon.ico happened to be.
+page = await Page.open();
+await page.viewport(LAPTOP);
+await page.goto(BASE + '/robots.txt', { settle: 100 });
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
+const images = readdirSync(PUBLIC, { recursive: true }).map(String).filter(f => /\.(svg|png|webp|jpe?g|ico)$/i.test(f)).map(f => '/' + f);
+const undrawn = await page.eval(`Promise.all(${JSON.stringify(images)}.map(async src => {
+  const i = new Image(); i.src = src;
+  return i.decode().then(() => i.naturalWidth > 0 ? null : src, () => src);
+})).then(r => r.filter(Boolean))`);
+check(`all ${images.length} images can be drawn`, images.length > 50 && undrawn.length === 0, undrawn.join(' '));
+const apart = await page.eval(`(async () => {
+  const draw = async src => {
+    const i = new Image(); i.src = src; await i.decode();
+    const c = new OffscreenCanvas(48, 48).getContext('2d'); c.drawImage(i, 0, 0, 48, 48);
+    return c.getImageData(0, 0, 48, 48).data;
+  };
+  const [a, b] = [await draw('/favicon.svg'), await draw('/favicon.ico')];
+  let d = 0; for (let k = 0; k < a.length; k++) d += Math.abs(a[k] - b[k]);
+  return +(d / a.length).toFixed(1);
+})()`).catch(e => String(e));
+check('favicon.ico is the same mark as favicon.svg', apart < 10, `average difference ${apart} of 255`);
 await page.close();
 
 // ── every project, opened from the index at two sizes

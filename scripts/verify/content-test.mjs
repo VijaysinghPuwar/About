@@ -137,7 +137,7 @@ none('privacy: images carry no camera, location or author data', published.filte
 
 // ── no leftovers: every file the site serves is used by something
 const used = [read('index.html'), read('public/robots.txt'), ...walk('src').filter(p => /\.(tsx?|json|css)$/.test(p)).map(read), ...fragments.map(read)].join('\n');
-const known = new Set([...VIDEOS.flatMap(v => [`public/videos/${v.slug}.webp`, `public/videos/${v.slug}-640.webp`]), ...expected, 'public/robots.txt', 'public/sitemap.xml', 'public/favicon.ico' /* asked for by name, by convention */]);
+const known = new Set([...VIDEOS.flatMap(v => [`public/videos/${v.slug}.webp`, `public/videos/${v.slug}-640.webp`]), ...expected, 'public/robots.txt', 'public/sitemap.xml', 'public/favicon.ico' /* asked for by name; pages-test.mjs looks at it */]);
 none('public/: every file is used', walk('public').filter(p => !known.has(p) && !used.includes(p.replace(/^public/, '')) && !/\/(\.DS_Store|Icon\r?)$/.test(p)));
 
 done();

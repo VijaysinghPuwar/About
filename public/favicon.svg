@@ -1,11 +1,14 @@
 <!--
   The tab mark, matching LogoIcon: one accent, no gradient.
 
-  The previous file was pre-redesign — it read VJ, and drew the hexagon and the
-  letters in a cyan-to-purple gradient, the exact two-hue treatment the palette
-  was rebuilt to remove. A standalone SVG cannot read the theme tokens, so the
-  colours are the resolved defensive values: --primary 146 46% 45% -> #3ea86c,
-  --foreground 240 8% 95% -> #f1f1f3, --background 240 11% 4% -> #09090b.
+  A standalone SVG cannot read the theme tokens, so the colours are the resolved
+  values from src/index.css: primary #3ea86c, foreground #f1f1f3, background
+  #09090b. Write the token names here without their two leading hyphens. A pair
+  of hyphens ends a comment in XML, and with them in it no browser would draw
+  this file: the tab fell back to favicon.ico.
+
+  favicon.ico is this drawing at 16, 32 and 48 pixels, for whatever asks for that
+  name. pages-test.mjs checks that the two still match.
 
   The background plate is deliberate. The mark is near-white on a dark site, so
   a transparent favicon disappeared into a light tab strip.
