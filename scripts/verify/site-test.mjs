@@ -223,4 +223,24 @@ await press(page, nav('Videos')); await sleep(600);
 check('and the other pages still open from there', (await at(page)).p === '/videos' && await heading() !== 'This page did not load', await heading());
 await page.close();
 
+// ── leaving while a page is still arriving: Safari and Firefox drop its file, which is not a missing one
+page = await Page.open();
+await page.viewport({ width: 1440, height: 900, dpr: 1 });
+await page.send('Network.enable');
+await page.send('Network.setCacheDisabled', { cacheDisabled: true });
+await page.send('Fetch.enable', { patterns: [{ urlPattern: '*/assets/Resume-*' }, { urlPattern: '*/books' }] });
+let held = null, slowed = 0;
+page.on('Fetch.requestPaused', async e => {
+  if (e.request.url.includes('/assets/Resume-')) { held = e.requestId; return; }
+  if (!slowed++) await sleep(1500);
+  void page.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {});
+});
+await page.goto(BASE + '/videos', { settle: 800 });
+await press(page, nav('Résumé')); await sleep(300);
+await page.eval(`setTimeout(() => { location.href = '/books'; }), 1`); await sleep(400);
+if (held) await page.send('Fetch.failRequest', { requestId: held, errorReason: 'Aborted' }).catch(() => {});
+await sleep(4000);
+check('leaving a page that is still arriving goes where it was told', !!held && slowed > 0 && (await at(page)).p === '/books', `${(await at(page)).p} held ${!!held} asked ${slowed}`);
+await page.close();
+
 done();
