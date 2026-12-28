@@ -15,7 +15,7 @@ export const BOXES: Record<ShotName, Box> = {
   'work-1': drawer(1.24),
   'work-2': drawer(0.84),
   'work-3': drawer(0.44),
-  contact: { x: -2.05, y: 0.88, z: 0.3, w: 1.95, h: 1.86, d: 5, yaw: 0.12, pitch: 0.09 },
+  contact: { x: -2.05, y: 0.83, z: 0.3, w: 1.95, h: 1.96, d: 5, yaw: 0.12, pitch: 0.09 },
 };
 /** How far past their boxes the still pictures reach: sideways, and up and down. */
 export const POSTER_BLEED = { x: 0.32, y: 0.14 };

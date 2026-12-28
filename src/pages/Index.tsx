@@ -74,11 +74,11 @@ export default function Index() {
           <p className="mt-2.5 max-w-[39ch] text-[15.5px] leading-[1.45] text-muted-foreground wide:mt-3 wide:text-[17px] low:max-w-[36ch] low:text-[16px] short:mt-1.5 short:text-[14.5px]">
             This is a data center network I built in a lab. Break something and watch the traffic find another way.
           </p>
-          <div className="pointer-events-auto mt-5 flex flex-wrap gap-2 wide:mt-7 low:mt-5 short:mt-3 sm:gap-2.5">
-            <button type="button" onClick={main} className="btn-signal h-12 rounded-md px-4 text-[15px] xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-3 short:text-[14px]">
+          <div className="pointer-events-auto mt-5 flex flex-wrap gap-2 wide:mt-7 low:mt-5 short:mt-3 sm:gap-2.5 short:gap-1.5">
+            <button type="button" onClick={main} className="btn-signal h-12 rounded-md px-4 text-[15px] xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-2.5 short:text-[14px]">
               {broken.size ? 'Fix it' : 'Break something'}
             </button>
-            <Link to="/#projects" onClick={e => { e.preventDefault(); document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-outline inline-flex h-12 items-center rounded-md px-4 text-[15px] font-semibold xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-3 short:text-[14px]">
+            <Link to="/#projects" onClick={e => { e.preventDefault(); document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-outline inline-flex h-12 items-center rounded-md px-4 text-[15px] font-semibold xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-2.5 short:text-[14px]">
               See my work
             </Link>
           </div>

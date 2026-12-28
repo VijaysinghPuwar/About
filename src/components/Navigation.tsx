@@ -88,7 +88,7 @@ export function Navigation() {
           {LINKS.map(l => {
             const on = l.at.test(location.pathname);
             return (
-              <Link key={l.name} to={l.to} onClick={e => go(e, home ? l.section : undefined)} aria-current={on ? 'page' : undefined} className="group flex h-11 items-center px-3.5 text-[16px] font-medium">
+              <Link key={l.name} to={l.to} onClick={e => go(e, home ? l.section : undefined)} aria-current={on ? 'page' : undefined} className="group flex h-11 items-center px-3.5 text-[16px] font-medium short:px-2 short:text-[15px]">
                 <span className={cn('border-b-2 pb-0.5 transition-colors', on ? 'border-signal' : 'border-transparent group-hover:border-border-strong')}>{l.name}</span>
               </Link>
             );

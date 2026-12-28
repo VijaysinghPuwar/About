@@ -64,6 +64,7 @@ const suites = [
   ['the room, small phone', 'lab-test.mjs', '320x568m'],
   ['the room, phone on its side', 'lab-test.mjs', '812x375m'],
   ['the room, small phone on its side', 'lab-test.mjs', '667x375m'],
+  ['the room, smallest phone on its side', 'lab-test.mjs', '640x360m'],
   ['navigation, search, menu, scrolling, keyboard', 'site-test.mjs'],
   ['every page, project, video and book', 'pages-test.mjs'],
   ['backend requests and sign-in', 'auth-test.mjs'],

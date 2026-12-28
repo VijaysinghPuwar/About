@@ -149,7 +149,7 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812, dpr: 2, mob
 }
 
 // ── the bar fits: nothing past the page margin, nothing on top of anything else
-for (const [w, mobile, h = 800] of [[320, true], [375, true], [640, true], [667, true, 375], [812, true, 375], [979, false], [980, false], [1024, false], [1440, false], [2560, false]]) {
+for (const [w, mobile, h = 800] of [[320, true], [375, true], [640, true], [640, true, 360], [667, true, 375], [812, true, 375], [979, false], [980, false], [1024, false], [1440, false], [2560, false]]) {
   page = await Page.open();
   await page.viewport({ width: w, height: h, dpr: 1, mobile });
   for (const route of ['/', '/videos']) {

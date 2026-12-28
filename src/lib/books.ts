@@ -75,10 +75,10 @@ export function clamp01(n: number): number {
 
 /** "2 h 10 min", "45 min". */
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return `${minutes}\u00a0min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? `${h}\u00a0h\u00a0${m}\u00a0min` : `${h}\u00a0h`;
 }
 
 /** Short title for tight spaces: the part before a colon, if there is one. */
