@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { PageError } from '@/components/PageError';
+import { page } from '@/lib/load-page';
 import { onOpenPalette } from '@/lib/portfolio-events';
 
-const CommandPalette = lazy(() => import('@/components/CommandPalette').then(m => ({ default: m.CommandPalette })));
+const CommandPalette = page(() => import('@/components/CommandPalette').then(m => ({ default: m.CommandPalette })));
 
 /**
  * Listens for the ways into search and fetches it the first time one is used.
@@ -18,5 +20,5 @@ export function PaletteHost() {
     const off = onOpenPalette(() => { setAsked(true); setOpen(true); });
     return () => { window.removeEventListener('keydown', onKey); off(); };
   }, []);
-  return asked ? <Suspense fallback={null}><CommandPalette open={open} setOpen={setOpen} /></Suspense> : null;
+  return asked ? <PageError at="search" quiet><Suspense fallback={null}><CommandPalette open={open} setOpen={setOpen} /></Suspense></PageError> : null;
 }

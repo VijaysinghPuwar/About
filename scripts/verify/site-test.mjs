@@ -200,4 +200,25 @@ check('the animation switch works and is remembered', before !== after && await 
 await page.eval(`localStorage.clear(), 1`);
 await page.close();
 
+// ── a tab left open while a new version is published: its files are gone
+page = await Page.open();
+await page.viewport({ width: 1440, height: 900, dpr: 1 });
+await page.send('Network.enable');
+let gone = true, asked = 0;
+await page.send('Fetch.enable', { patterns: [{ urlPattern: '*/assets/Resume-*' }] });
+page.on('Fetch.requestPaused', e => { asked++; void (gone ? page.send('Fetch.fulfillRequest', { requestId: e.requestId, responseCode: 404 }) : page.send('Fetch.continueRequest', { requestId: e.requestId })); });
+page.on('Page.frameNavigated', e => { if (gone === 'once' && !e.frame.parentId) gone = false; });
+const heading = () => page.eval(`document.querySelector('main h1')?.innerText ?? ''`);
+await page.goto(BASE + '/videos', { settle: 800 });
+gone = 'once';
+await press(page, nav('Résumé')); await until(page, `document.querySelector('main h1')?.innerText.startsWith('Vijaysingh')`, 6000);
+check('a page whose file was replaced loads itself again', (await at(page)).p === '/resume' && /^Vijaysingh/.test(await heading()) && asked >= 2, `${await heading()} asked ${asked}`);
+gone = true;
+await page.goto(BASE + '/videos', { settle: 800 });
+await press(page, nav('Résumé')); await until(page, `!!document.querySelector('[role="alert"] button')`, 6000);
+check('a page that cannot load says so, once, and keeps the menu', await heading() === 'This page did not load' && await page.eval(`!!${nav('Books')}`), await heading());
+await press(page, nav('Videos')); await sleep(600);
+check('and the other pages still open from there', (await at(page)).p === '/videos' && await heading() !== 'This page did not load', await heading());
+await page.close();
+
 done();
