@@ -1,18 +1,10 @@
 import { useEffect } from 'react';
 import { PageHead } from '@/components/PageHead';
-import { Link, useLocation } from 'react-router-dom';
-import { useTheme } from '@/hooks/useTheme';
+import { useLocation } from 'react-router-dom';
 
 /*
-  The long read behind the hero schematic.
-
-  The diagram on the home page answers "what does this person work on" in one
-  screen. This answers "and what do they actually do in it", for the reader who
-  has decided to stay. Every line under "work" is something the timeline and
-  LinkedIn also say, with the employer named, so nothing is claimed only here.
-
-  Deliberately one column of prose and mono. It is a document, not another
-  grid of cards.
+  What each part of an enterprise network is, and what I have done on it.
+  Every line under "work" is also on LinkedIn, with the employer named.
 */
 
 interface NodeDoc {
@@ -47,7 +39,7 @@ const NODES: NodeDoc[] = [
   {
     id: 'ad',
     name: 'Active Directory',
-    what: 'Accounts, groups, and what each of them can reach. It is in the middle of the drawing because every other part asks it who someone is.',
+    what: 'Accounts, groups, and what each of them can reach. Every other part asks it who someone is.',
     work: [
       'At R. S. Infotech I managed Active Directory: Group Policy, privileged group reviews, MFA enrollment, onboarding and offboarding.',
       'At the MTA I processed requests for access to Active Directory groups against policy.',
@@ -86,23 +78,13 @@ const NODES: NodeDoc[] = [
 ];
 
 const LOOP = [
-  { step: '01', name: 'Collect', text: 'Endpoint, network and identity logs are sent to one place. If this was never set up, there is nothing to investigate later.' },
-  { step: '02', name: 'Detect', text: 'A search or a rule picks out the events worth a person’s attention. Much of the work is tuning out the ones that are not.' },
-  { step: '03', name: 'Ticket', text: 'The finding is recorded in ServiceNow, worked, and closed with the fix written down for the next person.' },
-  { step: '04', name: 'Contain', text: 'Access is revoked in Active Directory, the account is reset, and the affected segment is blocked at the firewall.' },
+  { name: 'Collect', text: 'Endpoint, network and identity logs are sent to one place. If this was never set up, there is nothing to investigate later.' },
+  { name: 'Detect', text: 'A search or a rule picks out the events worth a person’s attention. Much of the work is tuning out the ones that are not.' },
+  { name: 'Ticket', text: 'The finding is recorded in ServiceNow, worked, and closed with the fix written down for the next person.' },
+  { name: 'Contain', text: 'Access is revoked in Active Directory, the account is reset, and the affected segment is blocked at the firewall.' },
 ];
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-14 first:mt-0">
-      <h2 className="section-title mb-5">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 export default function Environment() {
-  const { isPentest } = useTheme();
   const { hash } = useLocation();
 
   /*
@@ -125,94 +107,39 @@ export default function Environment() {
   }, [hash]);
 
   return (
-    <div className="min-h-[100dvh]">
+    <div className="page-gutter mx-auto min-h-[100dvh] max-w-[1600px] pb-24 pt-28 sm:pt-36">
       <PageHead
         title="How an alert is handled"
         path="/environment"
         description="How an alert moves through an enterprise network: the firewall, Active Directory, endpoints, Microsoft 365 and Splunk, and the work Vijaysingh Puwar has done on each."
       />
+      <h1 className="section-title max-w-[16ch]">How an alert is handled</h1>
+      <p className="mt-5 max-w-[58ch] text-[17px] leading-[1.55] text-muted-foreground">
+        The general shape of an enterprise network, not a map of any employer’s: what each part is,
+        what I have done on it, and what an intruder wants from it.
+      </p>
 
-      <div className="page-gutter container mx-auto max-w-[760px] pb-[clamp(60px,8vw,100px)] pt-[clamp(96px,12vh,132px)]">
-        <div className="section-heading">
-          <span className="text-primary">~/</span>ENVIRONMENT
-        </div>
-        <h1 className="section-title mt-3">
-          {isPentest ? 'How an intrusion moves' : 'How an alert is handled'}
-        </h1>
-        <p className="mt-4 max-w-[58ch] text-[15.5px] leading-[1.65] text-muted-foreground">
-          The drawing on the home page is the general shape of an enterprise network, not a map of
-          any employer’s. This page says what each part is, what I have done on it, and what an
-          intruder wants from it.
-        </p>
+      <ol className="mt-14 grid list-none gap-x-10 gap-y-8 sm:grid-cols-2 wide:grid-cols-4">
+        {LOOP.map(stage => (
+          <li key={stage.name} className="border-t-2 border-foreground pt-4">
+            <h2 className="text-[20px] [font-stretch:110%]">{stage.name}</h2>
+            <p className="mt-1.5 text-[16px] text-muted-foreground">{stage.text}</p>
+          </li>
+        ))}
+      </ol>
 
-        <Section title="Four steps">
-          <ol className="flex flex-col gap-5">
-            {LOOP.map(stage => (
-              <li key={stage.step} className="flex gap-4">
-                <span className="w-6 shrink-0 pt-1 font-mono text-[11px] tracking-[0.1em] text-primary">
-                  {stage.step}
-                </span>
-                <div className="min-w-0">
-                  <div className="font-mono text-[13px] uppercase tracking-[0.08em] text-foreground">
-                    {stage.name}
-                  </div>
-                  <p className="mt-1.5 text-[14.5px] leading-[1.6] text-muted-foreground">
-                    {stage.text}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        <Section title="The parts">
-          <div className="flex flex-col gap-10">
-            {NODES.map(n => (
-              /* A small margin only. `scroll-padding-top` on the root already
-                 clears the fixed bar; a second 96px here stacked on it, and a
-                 link from a node on the home page landed with the end of the
-                 previous node filling the top of the screen. */
-              <article key={n.id} id={n.id} className="scroll-mt-4">
-                <h3 className="font-mono text-[13px] uppercase tracking-[0.1em] text-primary">
-                  {n.name}
-                </h3>
-                <p className="mt-2.5 text-[15px] leading-[1.6] text-foreground">{n.what}</p>
-
-                <ul className="mt-4 flex flex-col gap-2">
-                  {n.work.map((w, i) => (
-                    <li key={i} className="flex gap-3 text-[14.5px] leading-[1.55] text-muted-foreground">
-                      <span
-                        className="mt-[3px] shrink-0 font-mono text-[13px] leading-none text-muted-dim"
-                        aria-hidden="true"
-                      >
-                        {i === n.work.length - 1 ? '└─' : '├─'}
-                      </span>
-                      {/* Ragged right; see the same list in ExperienceTimeline. */}
-                      <span>{w}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <p className="mt-4 border-l-2 border-border-strong pl-4 text-[14px] leading-[1.55] text-muted-dim">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-dim">
-                    From the other side
-                  </span>
-                  <br />
-                  {n.risk}
-                </p>
-              </article>
-            ))}
-          </div>
-        </Section>
-
-        <div className="mt-16 border-t border-border pt-6">
-          <Link
-            to="/"
-            className="inline-flex h-11 items-center font-mono text-[13px] text-muted-foreground transition-colors hover:text-primary"
-          >
-            ← Back home
-          </Link>
-        </div>
+      <h2 className="section-title mt-24">The parts</h2>
+      <div className="mt-8">
+        {NODES.map(n => (
+          <article key={n.id} id={n.id} className="grid scroll-mt-4 gap-x-[4vw] gap-y-4 border-t border-border-strong py-9 wide:grid-cols-[minmax(0,34%)_minmax(0,1fr)]">
+            <h3 className="text-[25px] leading-tight [font-stretch:114%]">{n.name}</h3>
+            <div className="max-w-[68ch] text-[16.5px] leading-[1.6]">
+              <p className="font-medium">{n.what}</p>
+              {n.work.map(w => <p key={w} className="mt-3 text-muted-foreground">{w}</p>)}
+              <p className="mt-3 text-muted-foreground"><span className="font-semibold text-foreground">For an attacker:</span> {n.risk}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ const books = JSON.parse(read('src/data/books.json'));
 
 // ── where a link inside the site may lead
 const routes = new Set([
-  '/', '/resume', '/environment', '/books', '/videos',
+  '/', '/work', '/resume', '/environment', '/books', '/videos', ...projects.map(p => `/work/${p.id}`),
   ...books.map(b => `/books/${b.slug}`), ...VIDEOS.map(v => `/videos/${v.slug}`),
 ]);
 const chapters = new Set(books.flatMap(b => b.chapters.map(c => `/books/${b.slug}/read/${c.id}`)));
@@ -49,10 +49,10 @@ none('projects: only the two private products have no repository link',
 none('projects: repository links are to this account', projects.filter(p => p.links.github && !p.links.github.startsWith(GITHUB_URL + '/')).map(p => p.id));
 none('projects: links inside the site lead somewhere', projects.flatMap(p => Object.values(p.links).filter(l => l?.startsWith('/') && !leadsSomewhere(l)).map(l => `${p.id} ${l}`)));
 none('projects: a detailed note has all four parts', projects.filter(p => p.notes && !['constraint', 'choice', 'tested', 'limits'].every(k => p.notes[k])).map(p => p.id));
-const order = /FEATURED_ORDER = \[([^\]]+)\]/.exec(read('src/components/ProjectShowcase.tsx'))[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
+const order = /FEATURED_ORDER = \[([^\]]+)\]/.exec(read('src/lib/projects.ts'))[1].match(/'([^']+)'/g).map(s => s.slice(1, -1));
 none('projects: everything in the display order exists', order.filter(id => !ids.includes(id)));
 const featured = order.slice(0, 4);
-check('projects: the four cards each explain one decision', featured.every(id => projects.find(p => p.id === id)?.notes), featured.join(' '));
+check('projects: the four on the home page each explain one decision', featured.every(id => projects.find(p => p.id === id)?.notes), featured.join(' '));
 
 // ── videos
 check('videos: slugs and YouTube ids are unique', new Set(VIDEOS.map(v => v.slug)).size === VIDEOS.length && new Set(VIDEOS.map(v => v.youtubeId)).size === VIDEOS.length);
@@ -137,7 +137,7 @@ none('privacy: images carry no camera, location or author data', published.filte
 
 // ── no leftovers: every file the site serves is used by something
 const used = [read('index.html'), read('public/robots.txt'), ...walk('src').filter(p => /\.(tsx?|json|css)$/.test(p)).map(read), ...fragments.map(read)].join('\n');
-const known = new Set([...VIDEOS.flatMap(v => [`public/videos/${v.slug}.webp`, `public/videos/${v.slug}-640.webp`]), ...expected, 'public/robots.txt', 'public/sitemap.xml', 'public/favicon.ico' /* asked for by name; pages-test.mjs looks at it */]);
+const known = new Set([...VIDEOS.flatMap(v => [`public/videos/${v.slug}.webp`, `public/videos/${v.slug}-640.webp`]), ...expected, 'public/lab/hero.webp', 'public/lab/contact.webp' /* named by view in Index.tsx */, 'public/robots.txt', 'public/sitemap.xml', 'public/favicon.ico' /* asked for by name; pages-test.mjs looks at it */]);
 none('public/: every file is used', walk('public').filter(p => !known.has(p) && !used.includes(p.replace(/^public/, '')) && !/\/(\.DS_Store|Icon\r?)$/.test(p)));
 
 done();

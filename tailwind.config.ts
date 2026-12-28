@@ -24,11 +24,17 @@ export default {
     },
     extend: {
       screens: {
-        /* The design switches nav, hero and timeline together at 980px.
-           Tailwind's md (768) and lg (1024) sit either side of it, so using
-           them split the layout: between 768 and 1023 the bar was already in
-           its desktop form while the hero was still stacked. */
-        wide: '980px',
+        /* Every phone but the smallest. */
+        xs: { raw: '(min-width: 360px)' },
+        /* The bar and the home page change to their wide layouts together. A
+           phone on its side has the width for one but not the height for the other. */
+        wide: { raw: '(min-width: 980px), (min-width: 640px) and (max-height: 500px)' },
+        /* Wide, with less height than the wide layouts were drawn for. */
+        low: { raw: '(min-width: 980px) and (max-height: 800px), (min-width: 980px) and (max-width: 1160px), (min-width: 640px) and (max-height: 500px)' },
+        /* A small phone. */
+        tiny: { raw: '(max-width: 639px) and (max-height: 620px)' },
+        /* A phone on its side. */
+        short: { raw: '(min-width: 640px) and (max-height: 500px)' },
       },
       colors: {
         border: "hsl(var(--border))",
@@ -40,14 +46,15 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          glow: "hsl(var(--primary-glow))",
           dim: "hsl(var(--primary-dim))",
-          bg: "hsl(var(--primary-bg))",
+        },
+        signal: {
+          DEFAULT: "hsl(var(--signal) / <alpha-value>)",
+          ink: "hsl(var(--signal-ink))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
-          glow: "hsl(var(--secondary-glow))",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
@@ -79,11 +86,10 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
-        'grid-color': "hsl(var(--grid-color))",
       },
       fontFamily: {
-        sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'SF Mono', 'Consolas', 'monospace'],
+        sans: ['Archivo Variable', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        mono: ['ui-monospace', 'SF Mono', 'Menlo', 'Consolas', 'monospace'],
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -107,60 +113,10 @@ export default {
             height: "0",
           },
         },
-        // Cybersecurity-themed animations
-        "fade-in": {
-          "0%": {
-            opacity: "0",
-            transform: "translateY(10px)",
-          },
-          "100%": {
-            opacity: "1",
-            transform: "translateY(0)",
-          },
-        },
-        "slide-in-right": {
-          "0%": {
-            transform: "translateX(100%)",
-            opacity: "0",
-          },
-          "100%": {
-            transform: "translateX(0)",
-            opacity: "1",
-          },
-        },
-        "slide-in-left": {
-          "0%": {
-            transform: "translateX(-100%)",
-            opacity: "0",
-          },
-          "100%": {
-            transform: "translateX(0)",
-            opacity: "1",
-          },
-        },
-        "terminal-blink": {
-          "0%, 50%": { opacity: "1" },
-          "51%, 100%": { opacity: "0" },
-        },
-        "marquee": {
-          "0%": { transform: "translateX(0%)" },
-          "100%": { transform: "translateX(-100%)" },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fade-in": "fade-in 0.5s ease-out",
-        "slide-in-right": "slide-in-right 0.5s ease-out",
-        "slide-in-left": "slide-in-left 0.5s ease-out",
-        "terminal-blink": "terminal-blink 1s infinite",
-        "marquee": "marquee 20s linear infinite",
-      },
-      backgroundImage: {
-        'rule-grid': `
-          linear-gradient(to right, hsl(var(--grid-color)) 1px, transparent 1px),
-          linear-gradient(to bottom, hsl(var(--grid-color)) 1px, transparent 1px)
-        `,
       },
     },
   },

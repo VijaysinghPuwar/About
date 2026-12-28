@@ -169,7 +169,7 @@ const CERTIFICATIONS = [
 /** Section heading plus the hairline rule the print layout also uses. */
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="section-heading pb-2 mb-5 border-b border-border">
+    <h2 className="mb-6 border-t-2 border-foreground pt-4 text-[26px] [font-stretch:114%]">
       {children}
     </h2>
   );
@@ -180,7 +180,7 @@ function EntryHead({ left, right }: { left: React.ReactNode; right: React.ReactN
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
       <div className="min-w-0">{left}</div>
-      <div className="shrink-0 text-xs text-muted-foreground font-mono sm:text-right">{right}</div>
+      <div className="shrink-0 text-[15px] text-muted-foreground sm:text-right">{right}</div>
     </div>
   );
 }
@@ -189,8 +189,8 @@ function Bullets({ items }: { items: string[] }) {
   return (
     <ul className="mt-2.5 space-y-1.5">
       {items.map(b => (
-        <li key={b} className="flex gap-2.5 text-sm leading-relaxed text-muted-foreground">
-          <span aria-hidden="true" className="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-primary/70" />
+        <li key={b} className="flex gap-3 text-[16px] leading-[1.55] text-muted-foreground">
+          <span aria-hidden="true" className="mt-[0.62rem] h-[5px] w-[5px] shrink-0 bg-border-strong" />
           <span>{b}</span>
         </li>
       ))}
@@ -212,30 +212,30 @@ export default function Resume() {
 
       {/* The site's gutter, so this page's left edge is the bar's and the
           footer's. It had its own 16px padding and sat 4px left of both. */}
-      <article className="page-gutter container mx-auto max-w-3xl">
+      <article className="page-gutter mx-auto max-w-[1080px]">
         {/* ── Header ── */}
-        <header className="mb-10">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+        <header className="mb-14">
+          <h1 className="display !text-[clamp(2.25rem,6vw,4.25rem)]">
             {NAME}
           </h1>
           {/* Two statements, on two lines where they do not fit on one. As a
               single string joined by a bar it broke after the bar on a phone,
               leaving the separator hanging at the end of the first line. */}
-          <p className="mt-1 text-base font-medium text-primary sm:text-lg">
+          <p className="mt-4 text-[19px] font-semibold leading-snug sm:text-[22px]">
             <span className="block sm:inline">{ROLE}</span>
-            <span className="hidden sm:inline" aria-hidden="true"> | </span>
+            <span className="hidden sm:inline" aria-hidden="true">, </span>
             <span className="block sm:inline">M.S. Cybersecurity, Pace University</span>
           </p>
 
           {/* Each item is 36px tall, so on a phone the three links are
               targets and not 20px lines of text. */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm text-muted-foreground">
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 text-[15.5px] text-muted-foreground">
             <span className="inline-flex h-9 items-center">{CITY}</span>
             <a
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex h-9 items-center link text-foreground"
             >
               GitHub
             </a>
@@ -243,20 +243,20 @@ export default function Resume() {
               href={LINKEDIN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex h-9 items-center link text-foreground"
             >
               LinkedIn
             </a>
           </div>
 
-          <p className="mt-4 text-sm sm:text-base leading-relaxed text-muted-foreground">
+          <p className="mt-4 max-w-[72ch] text-[17px] leading-[1.6] text-muted-foreground">
             {PROFILE}
           </p>
 
           <a
             href="/resume.pdf"
             download
-            className="print:hidden mt-6 inline-flex items-center justify-center h-10 px-5 rounded-md text-sm font-medium gradient-btn"
+            className="print:hidden mt-6 inline-flex items-center justify-center h-12 px-5 rounded-md text-[16px] btn-solid"
           >
             <Download className="w-4 h-4 mr-2" aria-hidden="true" />
             Download PDF
@@ -267,22 +267,22 @@ export default function Resume() {
             education, certifications. */}
 
         {/* ── Technical Skills ── */}
-        <section className="mb-10">
+        <section className="mb-14">
           <SectionHeading>Technical Skills</SectionHeading>
           <dl className="space-y-3">
             {SKILLS.map(s => (
               <div key={s.label} className="sm:flex sm:gap-4">
-                <dt className="text-sm font-semibold text-foreground sm:w-56 sm:shrink-0">
+                <dt className="text-[16px] font-semibold text-foreground sm:w-60 sm:shrink-0">
                   {s.label}
                 </dt>
-                <dd className="text-sm leading-relaxed text-muted-foreground">{s.items}</dd>
+                <dd className="text-[16px] leading-[1.55] text-muted-foreground">{s.items}</dd>
               </div>
             ))}
           </dl>
         </section>
 
         {/* ── Experience ── */}
-        <section className="mb-10">
+        <section className="mb-14">
           <SectionHeading>Experience</SectionHeading>
           <div className="space-y-7">
             {EXPERIENCE.map(role => (
@@ -290,8 +290,8 @@ export default function Resume() {
                 <EntryHead
                   left={
                     <>
-                      <h3 className="text-base font-semibold text-foreground">{role.title}</h3>
-                      <p className="text-sm text-muted-foreground">{role.org}</p>
+                      <h3 className="text-[19px] font-semibold leading-snug text-foreground">{role.title}</h3>
+                      <p className="text-[16px] text-muted-foreground">{role.org}</p>
                     </>
                   }
                   right={
@@ -308,7 +308,7 @@ export default function Resume() {
         </section>
 
         {/* ── Projects ── */}
-        <section className="mb-10">
+        <section className="mb-14">
           <SectionHeading>Projects</SectionHeading>
           <div className="space-y-7">
             {PROJECTS.map(p => (
@@ -316,7 +316,7 @@ export default function Resume() {
                 {/* Name on the left, links on the right, as on the PDF's
                     title row; the links drop under the name on a phone. */}
                 <EntryHead
-                  left={<h3 className="text-base font-semibold text-foreground">{p.name}</h3>}
+                  left={<h3 className="text-[19px] font-semibold leading-snug text-foreground">{p.name}</h3>}
                   right={
                     <div className="flex flex-wrap gap-x-3 sm:justify-end">
                       {p.links.map(l => (
@@ -325,7 +325,7 @@ export default function Resume() {
                           href={l.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-8 items-center break-all text-primary underline-offset-4 hover:underline"
+                          className="inline-flex min-h-8 items-center link break-all text-foreground"
                         >
                           {l.label}
                         </a>
@@ -340,7 +340,7 @@ export default function Resume() {
         </section>
 
         {/* ── Education ── */}
-        <section className="mb-10">
+        <section className="mb-14">
           <SectionHeading>Education</SectionHeading>
           <div className="space-y-5">
             {EDUCATION.map(e => (
@@ -348,8 +348,8 @@ export default function Resume() {
                 key={e.school}
                 left={
                   <>
-                    <h3 className="text-base font-semibold text-foreground">{e.school}</h3>
-                    <p className="text-sm text-muted-foreground">{e.degree}</p>
+                    <h3 className="text-[19px] font-semibold leading-snug text-foreground">{e.school}</h3>
+                    <p className="text-[16px] text-muted-foreground">{e.degree}</p>
                   </>
                 }
                 right={
@@ -368,9 +368,9 @@ export default function Resume() {
           <SectionHeading>Certifications</SectionHeading>
           {/* Spaced, not separated. Each item used to carry a trailing bar,
               so every line of the wrap ended on one. */}
-          <ul className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+          <ul className="flex flex-wrap gap-2">
             {CERTIFICATIONS.map(c => (
-              <li key={c} className="font-semibold text-foreground">{c}</li>
+              <li key={c} className="tape">{c}</li>
             ))}
           </ul>
         </section>

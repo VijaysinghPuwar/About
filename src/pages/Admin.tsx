@@ -356,10 +356,8 @@ export default function Admin() {
   return (
     <div className="min-h-[100dvh] pb-12 pt-24">
       <PageHead title="Admin" />
-      <div className="absolute inset-0 hidden" />
-      <div className="absolute inset-0 cyber-grid opacity-20" />
 
-      <div className="container relative max-w-6xl">
+      <div className="page-gutter relative mx-auto max-w-[1400px]">
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 mb-8">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
@@ -472,7 +470,7 @@ export default function Admin() {
                           leave one here believing it had been taken down. */}
                       <p className="mt-1.5 max-w-prose text-xs text-muted-foreground">
                         The website does not read this table: it lists the projects in
-                        <code className="mx-1 font-mono">src/data/projects.json</code>.
+                        <code className="mx-1">src/data/projects.json</code>.
                         These rows are still served by the public API and the MCP endpoint, so
                         delete any project here that should not be public.
                       </p>

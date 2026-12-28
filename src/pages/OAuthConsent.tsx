@@ -83,8 +83,8 @@ export default function OAuthConsent() {
       <div className="w-full max-w-md rounded-lg border border-border bg-card p-8">
         <div className="flex items-center gap-3 mb-6">
           <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Secure authorization
+          <span className="text-[15px] text-muted-foreground">
+            Connect an app
           </span>
         </div>
 

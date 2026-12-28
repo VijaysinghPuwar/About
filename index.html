@@ -14,9 +14,7 @@
     <meta name="author" content="Vijaysingh Puwar" />
     <link rel="canonical" data-rh="true" href="https://vijaysinghpuwar.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <link rel="preload" href="/src/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:title" data-rh="true" content="Vijaysingh Puwar | Systems &amp; Security Engineer" />
     <meta property="og:description" data-rh="true" content="Systems and security engineer in New York. Windows and Linux servers, Active Directory, AWS, Azure and Cisco networks, and software in Python, C#, Go and Rust." />
     <meta property="og:type" data-rh="true" content="profile" />
@@ -30,30 +28,8 @@
     <meta name="twitter:title" data-rh="true" content="Vijaysingh Puwar | Systems &amp; Security Engineer" />
     <meta name="twitter:description" data-rh="true" content="Systems and security engineer in New York. Windows and Linux servers, Active Directory, AWS, Azure and Cisco networks, and software in Python, C#, Go and Rust." />
     <meta name="twitter:image" data-rh="true" content="https://vijaysinghpuwar.com/og.png" />
-    <meta name="theme-color" content="#08080a" />
+    <meta name="theme-color" content="#dfe1e2" />
 
-    <!--
-      Operating mode, applied before first paint.
-
-      The class was previously added by React on mount, so a visitor who had
-      chosen offensive mode loaded the page green and watched it turn red once
-      the bundle executed. This reads the same key `src/hooks/useTheme.tsx`
-      writes, including the legacy `pentest-mode` key an earlier build used.
-    -->
-    <script>
-      (function () {
-        try {
-          var m = localStorage.getItem('vj-mode');
-          if (m !== 'security' && m !== 'pentest') {
-            m = localStorage.getItem('pentest-mode') === 'pentest' ? 'pentest' : 'security';
-          }
-          document.documentElement.classList.add('theme-' + m);
-          document.documentElement.dataset.mode = m;
-        } catch (e) {
-          document.documentElement.classList.add('theme-security');
-        }
-      })();
-    </script>
     <!--
       Motion, decided before first paint. Mirrors decide() in src/lib/motion.ts:
       a choice made on this site wins, Windows animates (its "Animation effects"

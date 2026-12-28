@@ -31,7 +31,7 @@ const HEAD = `(() => {
   };
 })()`;
 const titles = new Map();
-const open = ['/', '/resume', '/environment', '/books', ...books.map(b => `/books/${b.slug}`), '/videos', ...VIDEOS.map(v => `/videos/${v.slug}`)];
+const open = ['/', '/work', ...projects.map(p => `/work/${p.id}`), '/resume', '/environment', '/books', ...books.map(b => `/books/${b.slug}`), '/videos', ...VIDEOS.map(v => `/videos/${v.slug}`)];
 for (const route of open) {
   page.errors = [];
   await page.goto(BASE + route, { settle: 700 });
@@ -50,7 +50,7 @@ for (const route of open) {
   titles.set(h.title, route);
 }
 check('home: the title is the name and the role', titles.get(`${NAME} | ${ROLE}`) === '/', [...titles.keys()][0]);
-for (const route of ['/login', '/blocked', '/auth/callback?error=access_denied', '/no-such-page', '/videos/nope', '/books/nope']) {
+for (const route of ['/login', '/blocked', '/auth/callback?error=access_denied', '/no-such-page', '/videos/nope', '/books/nope', '/work/nope']) {
   await page.goto(BASE + route, { settle: 900 });
   const h = await page.eval(HEAD);
   check(`${route}: kept out of search results`, h.robots.length === 1 && /noindex/.test(h.robots[0]) && h.canonical.length === 0, JSON.stringify({ robots: h.robots, canonical: h.canonical, title: h.title }));
@@ -83,35 +83,25 @@ const apart = await page.eval(`(async () => {
 check('favicon.ico is the same mark as favicon.svg', apart < 10, `average difference ${apart} of 255`);
 await page.close();
 
-// ── every project, opened from the index at two sizes
+// ── every project has its page, with everything the catalogue says about it
 for (const vp of [PHONE, LAPTOP]) {
   page = await Page.open();
   await page.viewport(vp);
-  await page.goto(BASE + '/', { settle: 600 });
-  await page.key('Escape');
-  const browse = `[...document.querySelectorAll('button')].find(b => /Browse all/.test(b.textContent))`;
-  check(`@${vp.width}: the button counts the projects`, await page.eval(`${browse}.textContent.includes(${JSON.stringify(`Browse all ${projects.length} projects`)})`));
+  await page.goto(BASE + '/work', { settle: 600 });
+  const listed = await page.eval(`[...new Set([...document.querySelectorAll('main a[href^="/work/"]')].map(a => a.getAttribute('href').slice(6)))]`);
+  check(`@${vp.width}: the work page links to all ${projects.length} projects`, listed.length === projects.length && projects.every(p => listed.includes(p.id)), projects.filter(p => !listed.includes(p.id)).map(p => p.id).join(' '));
   for (const p of projects) {
-    await page.eval(`${browse}.click(), 1`);
-    await until(page, `!!document.querySelector('[role="dialog"][aria-label="All projects"]')`, 3000);
-    await page.eval(`[...document.querySelectorAll('[role="dialog"] section button')].find(b => b.innerText.startsWith(${JSON.stringify(p.title)}))?.click(), 1`);
-    const d = await until(page, `(() => {
-      const d = document.querySelector('[role="dialog"][aria-label=' + CSS.escape('').concat(${JSON.stringify(JSON.stringify(p.title))}) + ']');
-      if (!d) return null;
-      const body = d.querySelector('[data-initial-focus]');
-      const r = d.getBoundingClientRect();
-      return {
-        links: [...d.querySelectorAll('a')].map(a => a.getAttribute('href')).sort(), text: d.innerText,
-        wide: body.scrollWidth - body.clientWidth, on: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
-        newTab: [...d.querySelectorAll('a[target="_blank"]')].every(a => a.relList.contains('noopener')),
-      };
-    })()`, 3000);
-    const expected = [p.links.demo, p.links.github, p.links.video].filter(Boolean).sort();
-    const missing = d ? [p.description, ...p.keyResults, ...Object.values(p.notes ?? {})].filter(t => !d.text.includes(t)) : ['the dialog'];
-    check(`@${vp.width} ${p.id}: opens with its text, its links, and room for both`,
-      !!d && missing.length === 0 && JSON.stringify(d.links) === JSON.stringify(expected) && d.wide <= 0 && d.on && d.newTab,
-      JSON.stringify(d ? { missing: missing.map(m => m.slice(0, 40)), links: d.links, wide: d.wide, on: d.on } : missing));
-    for (let i = 0; i < 3 && await page.eval(`!!document.querySelector('[role="dialog"]')`); i++) { await page.key('Escape'); await sleep(220); }
+    await page.goto(BASE + `/work/${p.id}`, { settle: 350 });
+    await page.eval(`document.querySelector('main details')?.setAttribute('open', ''), 1`);
+    const d = await page.eval(`(() => {
+      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"], a[href^="/videos/"]')], img = m.querySelector('article > * img, article img');
+      return { text: m.textContent, links: out.map(a => a.getAttribute('href')).sort(), newTab: out.filter(a => a.target).every(a => a.relList.contains('noopener')),
+        picture: !img || (img.complete && img.naturalWidth > 0 && !!img.alt), wide: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    const links = [p.links.demo, p.links.github, p.links.video].filter(Boolean).sort();
+    const missing = [p.description, ...p.keyResults, ...Object.values(p.notes ?? {}), ...p.tech].filter(t => !d.text.includes(t));
+    check(`@${vp.width} ${p.id}: its text, its links and its picture`, !missing.length && JSON.stringify(d.links) === JSON.stringify(links) && d.newTab && d.picture && d.wide <= 0,
+      JSON.stringify({ missing: missing.map(m => m.slice(0, 40)), links: d.links, expected: links, picture: d.picture, wide: d.wide }));
   }
   check(`@${vp.width}: no console errors`, page.errors.length === 0, JSON.stringify(page.errors.slice(0, 3)));
   await page.close();

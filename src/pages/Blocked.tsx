@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHead } from '@/components/PageHead';
-import { ShieldX, LogOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function Blocked() {
@@ -20,28 +18,10 @@ export default function Blocked() {
     <div className="page-gutter flex min-h-[100dvh] items-center justify-center py-24">
       <PageHead title="Access denied" />
 
-      <div className="relative w-full max-w-md text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <div className="rounded-lg border border-destructive/20 bg-card p-8 space-y-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-destructive/10 border border-destructive/20">
-            <ShieldX className="w-8 h-8 text-destructive" />
-          </div>
-
-          <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-foreground">Access Denied</h1>
-            <p className="text-muted-foreground">
-              Your account has been blocked. If you believe this is an error, please contact the administrator.
-            </p>
-          </div>
-
-          <Button
-            variant="outline"
-            onClick={() => signOut()}
-            className="border-border hover:border-destructive/50 hover:text-destructive"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
-          </Button>
-        </div>
+      <div className="w-full max-w-md">
+        <h1 className="section-title">Access denied</h1>
+        <p className="mt-4 text-[17px] text-muted-foreground">This account has been blocked. If that looks like a mistake, contact the administrator.</p>
+        <button type="button" onClick={() => signOut()} className="btn-outline mt-7 inline-flex h-12 items-center rounded-md px-5 text-[16px] font-semibold">Sign out</button>
       </div>
     </div>
   );

@@ -1,32 +1,15 @@
 import { Link } from 'react-router-dom';
 import { PageHead } from '@/components/PageHead';
 
-/*
-  This page was the Vite/Lovable scaffold until now: "Oops! Page not found", a
-  bare underlined anchor, and a console.error on every miss. Three problems: the voice was nothing like the rest of the site, the <a href="/"> threw away
-  the SPA and reloaded the whole bundle to get home, and the console.error
-  shipped to production, so a mistyped URL logged an error a visitor could open
-  the devtools and read. It now speaks in the site's own register and returns
-  home the way every other link does.
-*/
 export default function NotFound() {
   return (
-    <div className="page-gutter flex min-h-[100dvh] items-center justify-center">
+    <div className="page-gutter mx-auto flex min-h-[100dvh] max-w-[1600px] flex-col items-start justify-center py-24">
       <PageHead title="Page not found" />
-
-      <div className="relative w-full max-w-[440px] text-center">
-        <div className="section-heading">Error 404</div>
-        <h1 className="section-title mt-3">This page does not exist</h1>
-        <p className="mt-3 text-[15px] text-muted-foreground">
-          The address is wrong, or the page it pointed at is gone. The work, the
-          journey and the résumé are all on the home page.
-        </p>
-        <Link
-          to="/"
-          className="btn-outline mt-7 inline-flex h-11 items-center rounded-md px-5 text-[13.5px] font-medium"
-        >
-          ← Back home
-        </Link>
+      <h1 className="display">Unplugged.</h1>
+      <p className="mt-5 max-w-[44ch] text-[18px] text-muted-foreground">There is no page at this address. It may have moved.</p>
+      <div className="mt-7 flex flex-wrap gap-2.5">
+        <Link to="/" className="btn-solid inline-flex h-12 items-center rounded-md px-5 text-[16px]">Home</Link>
+        <Link to="/work" className="btn-outline inline-flex h-12 items-center rounded-md px-5 text-[16px] font-semibold">All work</Link>
       </div>
     </div>
   );

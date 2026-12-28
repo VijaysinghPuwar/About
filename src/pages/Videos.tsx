@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageHead } from '@/components/PageHead';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, Play } from 'lucide-react';
+import { LibraryTitle } from '@/components/LibraryTitle';
 import { cn } from '@/lib/utils';
 import {
   CHANNEL_URL,
@@ -50,32 +51,20 @@ function VideoList() {
         description="Technical videos by Vijaysingh Puwar: full courses and code walkthroughs built on real labs and real code bases, with every chapter linked."
       />
 
-      <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-28 sm:pt-32">
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-[640px]">
-            <p className="section-heading">Channel</p>
-            <h1 className="section-title mt-3">Videos</h1>
-            <p className="mt-4 text-[15.5px] leading-relaxed text-muted-foreground">
-              Courses and walkthroughs built on my own labs and code. Every command output and
-              code panel on screen comes from the real thing.
+      <div className="page-gutter mx-auto max-w-[1600px] pb-24 pt-28 sm:pt-36">
+        <header className="flex flex-col gap-6 wide:flex-row wide:items-end wide:justify-between">
+          <div>
+            <LibraryTitle at="Videos" />
+            <p className="mt-5 max-w-[56ch] text-[17px] leading-[1.5] text-muted-foreground">
+              Courses and walkthroughs made from my own labs and code. {VIDEOS.length} videos, {formatLength(total)}.
             </p>
           </div>
-          <div className="flex shrink-0 items-center justify-between gap-5 sm:justify-start">
-            <span className="font-mono text-[12px] tabular-nums text-muted-dim">
-              {VIDEOS.length} videos · {formatLength(total)}
-            </span>
-            <a
-              href={CHANNEL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-outline inline-flex h-10 items-center gap-1.5 rounded-md px-4 text-[13.5px] font-medium"
-            >
-              YouTube channel <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </div>
+          <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="btn-outline inline-flex h-11 items-center gap-1.5 self-start rounded-md px-4 text-[15px] font-semibold wide:self-auto">
+            YouTube channel <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </a>
         </header>
 
-        <ol className="mt-12 border-t border-border sm:mt-14">
+        <ol className="mt-12 border-t border-border-strong sm:mt-14">
           {VIDEOS.map((v, i) => (
             // No rule under the last one: the footer's own rule follows, and
             // two hairlines 96px apart read as a mistake.
@@ -93,18 +82,18 @@ function VideoRow({ video, eager }: { video: Video; eager: boolean }) {
   return (
     <Link
       to={`/videos/${video.slug}`}
-      className="group grid gap-4 rounded-lg py-6 focus-visible:outline-offset-[-2px] sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)] sm:gap-7 sm:py-7"
+      className="group grid gap-4 rounded-lg py-6 focus-visible:outline-offset-[-2px] sm:grid-cols-[minmax(0,34%)_minmax(0,1fr)] sm:gap-9 sm:py-8"
     >
       <Thumbnail video={video} size="sm" eager={eager} />
       <div className="min-w-0 self-center">
         <p className="meta-label">{video.kicker}</p>
-        <h2 className="mt-2 text-[19px] font-semibold leading-[1.3] tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary sm:text-[21px]">
+        <h2 className="mt-2 text-[21px] font-bold leading-[1.2] [font-stretch:110%] group-hover:underline group-hover:decoration-signal group-hover:underline-offset-4 sm:text-[27px]">
           {video.title}
         </h2>
-        <p className="mt-2 line-clamp-3 max-w-[68ch] text-[14.5px] leading-[1.6] text-muted-foreground sm:line-clamp-2">
+        <p className="mt-2 line-clamp-2 max-w-[64ch] text-[16px] leading-[1.5] text-muted-foreground">
           {video.summary}
         </p>
-        <p className="mt-3 font-mono text-[11.5px] tabular-nums text-muted-dim">
+        <p className="mt-3 text-[14px] tabular-nums text-muted-dim">
           {formatPublished(video.published)} · {formatLength(video.duration)} · {video.chapters.length} chapters
         </p>
       </div>
@@ -114,7 +103,7 @@ function VideoRow({ video, eager }: { video: Video; eager: boolean }) {
 
 function Thumbnail({ video, size, eager }: { video: Video; size: 'sm' | 'lg'; eager?: boolean }) {
   return (
-    <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-card">
+    <div className="relative aspect-video overflow-hidden rounded-md bg-card">
       <img
         src={thumb(video, size)}
         alt=""
@@ -124,7 +113,7 @@ function Thumbnail({ video, size, eager }: { video: Video; size: 'sm' | 'lg'; ea
         decoding="async"
         className="h-full w-full object-cover"
       />
-      <span className="absolute bottom-2 right-2 rounded-[4px] bg-background px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-foreground">
+      <span className="absolute bottom-2 right-2 rounded-[3px] bg-foreground px-1.5 py-0.5 text-[13px] tabular-nums text-background">
         {formatDuration(video.duration)}
       </span>
     </div>
@@ -196,7 +185,7 @@ function VideoPage({ video }: { video: Video }) {
         type="video.other"
       />
 
-      <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-24 sm:pt-28">
+      <div className="page-gutter mx-auto max-w-[1600px] pb-24 pt-24 sm:pt-28">
         <Link
           to="/videos"
           className="-ml-2 inline-flex h-11 items-center gap-1 rounded-md px-2 text-[14px] text-muted-foreground transition-colors hover:text-foreground"
@@ -211,7 +200,7 @@ function VideoPage({ video }: { video: Video }) {
                 150px down the screen after a chapter was chosen. */}
             <div ref={playerTop} className="scroll-mt-3">
               {src ? (
-                <div className="aspect-video overflow-hidden rounded-lg border border-border bg-black">
+                <div className="aspect-video overflow-hidden rounded-md bg-black">
                   <iframe
                     ref={frame}
                     key={src}
@@ -233,7 +222,7 @@ function VideoPage({ video }: { video: Video }) {
                 >
                   <Thumbnail video={video} size="lg" eager />
                   <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:scale-105 sm:h-[72px] sm:w-[72px]">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-signal text-signal-ink transition-transform group-hover:scale-105 sm:h-[72px] sm:w-[72px]">
                       <Play className="ml-1 h-7 w-7 fill-current" aria-hidden="true" />
                     </span>
                   </span>
@@ -242,7 +231,7 @@ function VideoPage({ video }: { video: Video }) {
               {/* Always there. It used to be removed once the player loaded,
                   which pulled the title and everything under it up by a line
                   at the moment the reader pressed play. */}
-              <p className="mt-2.5 text-[12.5px] text-muted-dim">
+              <p className="mt-2.5 text-[14px] text-muted-dim">
                 {src
                   ? 'Playing from YouTube.'
                   : 'Plays from YouTube. Nothing loads from YouTube until you press play.'}
@@ -250,36 +239,15 @@ function VideoPage({ video }: { video: Video }) {
             </div>
 
             <p className="meta-label mt-8">{video.kicker}</p>
-            <h1 className="mt-3 text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground sm:text-[32px]">
+            <h1 className="section-title mt-2 !text-[clamp(1.75rem,3.2vw,2.75rem)]">
               {video.title}
             </h1>
 
-            {/* Columns sized to what is in them, with the spare width shared
-                out. Three equal columns gave the date the same 68px as the
-                chapter count on a narrow phone, and the date does not fit in
-                68px. */}
-            <dl className="mt-6 grid grid-cols-[repeat(3,auto)] gap-px overflow-hidden rounded-lg border border-border bg-border">
-              {[
-                { label: 'Published', value: formatPublished(video.published, 'short') },
-                { label: 'Length', value: formatLength(video.duration) },
-                { label: 'Chapters', value: String(video.chapters.length) },
-              ].map(f => (
-                <div key={f.label} className="bg-background px-3 py-3 sm:px-4">
-                  <dt className="meta-label">{f.label}</dt>
-                  <dd className="mt-1 whitespace-nowrap text-[14px] font-medium tabular-nums text-foreground">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <p className="mt-3 text-[15.5px] text-muted-foreground">
+              {formatPublished(video.published)} · {formatLength(video.duration)} · {video.chapters.length} chapters
+            </p>
 
-            <p className="mt-6 max-w-[68ch] text-[15.5px] leading-relaxed text-muted-foreground">{video.summary}</p>
-
-            <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Topics">
-              {video.topics.map(t => (
-                <li key={t} className="rounded-[5px] border border-border px-2 py-0.5 font-mono text-[11.5px] text-muted-foreground">
-                  {t}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-6 max-w-[62ch] text-[17px] leading-[1.55] text-muted-foreground">{video.summary}</p>
 
             {/* Two columns on a phone, with the primary across both. As a
                 wrapping row the five buttons fell into four ragged lines,
@@ -289,7 +257,7 @@ function VideoPage({ video }: { video: Video }) {
                 href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="gradient-btn col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-md px-4 text-[13.5px]"
+                className="btn-solid col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-md px-4 text-[13.5px]"
               >
                 Watch on YouTube <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
@@ -317,7 +285,7 @@ function VideoPage({ video }: { video: Video }) {
             <div className="lg:sticky lg:top-24">
               <div className="flex items-baseline justify-between">
                 <h2 id="chapters" className="section-heading">Chapters</h2>
-                <span className="font-mono text-[11px] tabular-nums text-muted-dim">{video.chapters.length}</span>
+                <span className="text-[14px] tabular-nums text-muted-dim">{video.chapters.length}</span>
               </div>
               <ol className="mt-3 border-t border-border lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto">
                 {video.chapters.map((c, i) => {
@@ -329,11 +297,11 @@ function VideoPage({ video }: { video: Video }) {
                         onClick={() => play(c.t)}
                         aria-current={active ? 'true' : undefined}
                         className={cn(
-                          'grid w-full grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 border-b border-border py-2.5 text-left text-[14px] transition-colors',
-                          active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                          'grid w-full grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 border-b border-border py-2.5 text-left text-[15px] transition-colors',
+                          active ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
-                        <span className={cn('font-mono text-[12px] tabular-nums', active ? 'text-primary' : 'text-muted-dim')}>
+                        <span className={cn('text-[14px] tabular-nums', active ? 'text-foreground' : 'text-muted-dim')}>
                           {formatDuration(c.t)}
                         </span>
                         <span>{c.title}</span>
@@ -355,7 +323,7 @@ function VideoPage({ video }: { video: Video }) {
                   <Link to={`/videos/${v.slug}`} className="group block">
                     <Thumbnail video={v} size="sm" />
                     <p className="meta-label mt-3">{v.kicker}</p>
-                    <p className="mt-1.5 text-[15.5px] font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
+                    <p className="mt-1.5 text-[17px] font-semibold leading-snug group-hover:underline group-hover:decoration-signal group-hover:underline-offset-4">
                       {v.title}
                     </p>
                   </Link>
@@ -373,10 +341,9 @@ function VideoNotFound() {
   return (
     <div className="page-gutter container mx-auto flex min-h-[100dvh] max-w-[640px] flex-col items-start justify-center pt-24">
       <PageHead title="Video not found" />
-      <p className="section-heading">Channel</p>
-      <h1 className="section-title mt-3">That video is not here.</h1>
+      <h1 className="section-title">That video is not here.</h1>
       <p className="mt-4 text-muted-foreground">The link may be old, or the video may have been renamed.</p>
-      <Link to="/videos" className="gradient-btn mt-7 inline-flex h-11 items-center rounded-md px-6 text-[15px]">
+      <Link to="/videos" className="btn-solid mt-7 inline-flex h-11 items-center rounded-md px-6 text-[15px]">
         See all videos
       </Link>
     </div>

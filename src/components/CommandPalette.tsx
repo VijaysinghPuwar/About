@@ -1,392 +1,148 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Search, Compass, Zap, Code, Folder, FileQuestion } from 'lucide-react';
-import { PROJECTS as projects, type PortfolioProject } from '@/lib/projects';
-import { findSkill, countProjectsUsing } from '@/lib/skills';
-import { emitFilterSkill, emitOpenProject, onOpenPalette, scrollToSection } from '@/lib/portfolio-events';
+import { Search } from 'lucide-react';
+import { toast } from 'sonner';
+import { PROJECTS, splitTitle } from '@/lib/projects';
+import { SKILL_GROUPS, countProjectsUsing } from '@/lib/skills';
+import { BOOKS } from '@/lib/books';
+import { VIDEOS } from '@/data/videos';
 import { lockScroll } from '@/lib/scroll-lock';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/hooks/useTheme';
 import { loginHref } from '@/lib/auth-redirect';
 import { GITHUB_URL, LINKEDIN_URL } from '@/lib/profile';
-import { isSoundMuted, setSoundMuted } from '@/lib/theme-transition';
 import { isReducedMotion, setReducedMotion } from '@/lib/motion';
-import { toast } from 'sonner';
 
-interface Command {
-  category: 'Navigation' | 'Actions' | 'Skills' | 'Projects';
-  label: string;
-  hint?: string;
-  keywords?: string;
-  action: () => void;
-}
+/* Search across the whole site: Ctrl/Cmd+K, or Search in the menu on a phone. */
 
-const CATEGORY_ICONS: Record<string, typeof Compass> = {
-  Navigation: Compass,
-  Actions: Zap,
-  Skills: Code,
-  Projects: Folder,
-};
+interface Item { group: string; label: string; hint?: string; words?: string; act: () => void }
+const GROUPS = ['Pages', 'Projects', 'Library', 'Skills', 'Settings and links'];
 
-interface BuildContext {
-  go: (path: string) => void;
-  /** Scrolls to a home-page section, navigating home first from any other route. */
-  goSection: (id: string) => void;
-  /** True on the home page, where the sections (and their listeners) are mounted. */
-  onHome: boolean;
-  projects: PortfolioProject[];
-  isPentest: boolean;
-  toggleTheme: () => void;
-  signedIn: boolean;
-  signOut: () => Promise<void>;
-}
-
-/* Skills the palette offers. Their aliases come from the shared catalogue in
-   src/lib/skills.ts, so the count and the filter match the skills section. */
-const TRACKED_SKILLS = ['Python', 'PowerShell', 'TypeScript', 'Rust', 'Go', 'C# / .NET', 'Java / Spring Boot', 'AWS', 'Linux', 'Nmap'];
-
-function buildCommands({ go, goSection, onHome, projects, isPentest, toggleTheme, signedIn, signOut }: BuildContext): Command[] {
-  const nav: Command[] = [
-    // Named as the navigation bar names them. They used to read "Projects" and
-    // "Experience" for the sections the bar calls Work and Journey, and
-    // Capabilities was not here at all, so typing any of the three words on the
-    // bar found nothing.
-    { category: 'Navigation', label: 'Go to Home', keywords: 'hero top terminal', action: () => goSection('home') },
-    { category: 'Navigation', label: 'Go to Work', keywords: 'projects portfolio selected', action: () => goSection('projects') },
-    { category: 'Navigation', label: 'Go to Journey', keywords: 'experience timeline education certifications', action: () => goSection('experience') },
-    { category: 'Navigation', label: 'Go to Capabilities', keywords: 'skills tools stack what i work with', action: () => goSection('skills') },
-    { category: 'Navigation', label: 'Go to Contact', keywords: 'email message linkedin github hire', action: () => goSection('contact') },
-    { category: 'Navigation', label: 'Go to Résumé', hint: 'Web page', keywords: 'resume cv', action: () => go('/resume') },
-    { category: 'Navigation', label: 'Go to Environment', hint: 'The hero schematic, explained', keywords: 'schematic diagram network splunk active directory firewall', action: () => go('/environment') },
-    { category: 'Navigation', label: 'Go to Books', hint: 'Library', keywords: 'books read guides library epub', action: () => go('/books') },
-    { category: 'Navigation', label: 'Go to Videos', hint: 'Channel', keywords: 'videos youtube watch course walkthrough deep dive system design cybersecurity secure coding ospf r2dock spoonstill data center', action: () => go('/videos') },
-  ];
-
-  const actions: Command[] = [
-    // The résumé is deliberately public: a recruiter should never have to make
-    // an account to read it.
-    {
-      category: 'Actions',
-      label: 'Download résumé',
-      hint: 'PDF',
-      keywords: 'cv pdf resume',
-      action: () => {
-        const a = document.createElement('a');
-        a.href = '/resume.pdf';
-        a.download = '';
-        a.click();
-      },
-    },
-    {
-      category: 'Actions',
-      label: isPentest ? 'Switch to security mode' : 'Switch to pentest mode',
-      hint: isPentest ? 'Defensive view' : 'Offensive view',
-      keywords: 'theme mode security pentest defense offense red green',
-      action: toggleTheme,
-    },
-    signedIn
-      ? { category: 'Actions', label: 'Sign out', keywords: 'log out logout account', action: () => { void signOut(); } }
-      : { category: 'Actions', label: 'Sign in', hint: 'To read the books', keywords: 'log in login account register sign up google email', action: () => go(loginHref()) },
-    // The theme switch is the only thing on the site that makes a sound, and a
-    // portfolio that cannot be silenced is a portfolio nobody opens twice. The
-    // preference lives in localStorage, so it survives the reload.
-    {
-      category: 'Actions',
-      label: 'Toggle transition sound',
-      hint: 'Audio on the theme switch',
-      keywords: 'sound audio mute volume theme',
-      action: () => {
-        const muted = !isSoundMuted();
-        setSoundMuted(muted);
-        toast(muted ? 'Transition sound muted' : 'Transition sound on');
-      },
-    },
-    // Windows animates by default even when its "Animation effects" switch is
-    // off (see src/lib/motion.ts), so the opt-out has to live here instead.
-    {
-      category: 'Actions',
-      label: 'Toggle reduced motion',
-      hint: 'Stop animations on this site',
-      keywords: 'motion animation reduce static accessibility',
-      action: () => {
-        const reduce = !isReducedMotion();
-        setReducedMotion(reduce);
-        toast(reduce ? 'Reduced motion on' : 'Animations on');
-      },
-    },
-    { category: 'Actions', label: 'Open GitHub', keywords: 'code repo source', action: () => window.open(GITHUB_URL, '_blank', 'noopener') },
-    { category: 'Actions', label: 'Open LinkedIn', hint: 'The way to reach me', keywords: 'contact email mail message hire social profile', action: () => window.open(LINKEDIN_URL, '_blank', 'noopener') },
-  ];
-
-  // The section's listeners only exist on the home page. From another route the
-  // event is held by portfolio-events and delivered once home has mounted.
-  const skills: Command[] = TRACKED_SKILLS.flatMap(label => {
-    const aliases = findSkill(label)?.match;
-    if (!aliases) return [];
-    const n = countProjectsUsing(projects, aliases);
-    return [{
-      category: 'Skills' as const,
-      label,
-      hint: n > 0 ? `Used in ${n} project${n === 1 ? '' : 's'}` : undefined,
-      keywords: 'skill tech',
-      action: () => {
-        emitFilterSkill({ label, aliases });
-        goSection('projects');
-      },
-    }];
-  });
-
-  const projectCmds: Command[] = projects.map(p => ({
-    category: 'Projects' as const,
-    label: p.title,
-    hint: p.category,
-    keywords: [...p.tech, ...p.tags].join(' '),
-    action: () => {
-      // ProjectShowcase opens the detail view and scrolls to it.
-      emitOpenProject({ query: p.id });
-      if (!onHome) go('/#projects');
-    },
-  }));
-
-  return [...nav, ...actions, ...skills, ...projectCmds];
-}
-
-export function CommandPalette() {
+export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
   const navigate = useNavigate();
-  const [isOpen, setIsOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const prevFocusRef = useRef<HTMLElement | null>(null);
-
   const { pathname } = useLocation();
-  const onHome = pathname === '/';
-  const { isPentest, toggleTheme } = useTheme();
   const { user, signOut } = useAuth();
-  const signedIn = !!user;
+  const [query, setQuery] = useState('');
+  const [index, setIndex] = useState(0);
+  const input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null), dialog = useRef<HTMLDivElement>(null);
 
-  const commands = useMemo(
-    () => buildCommands({
-      go: path => navigate(path),
-      goSection: id => {
-        if (onHome) scrollToSection(id);
-        else navigate(id === 'home' ? '/' : `/#${id}`);
-      },
-      onHome,
-      projects,
-      isPentest,
-      toggleTheme,
-      signedIn,
-      signOut,
-    }),
-    [navigate, onHome, isPentest, toggleTheme, signedIn, signOut],
-  );
-
-  const filtered = useMemo(() => {
-    if (!query) return commands;
-    const q = query.toLowerCase();
-    return commands.filter(c =>
-      c.label.toLowerCase().includes(q) ||
-      (c.keywords && c.keywords.toLowerCase().includes(q)) ||
-      (c.hint && c.hint.toLowerCase().includes(q))
-    );
-  }, [query, commands]);
-
-  const grouped = useMemo(() => {
-    const cats: Array<{ category: string; items: Array<Command & { globalIdx: number }> }> = [];
-    const order = ['Navigation', 'Actions', 'Skills', 'Projects'];
-    let idx = 0;
-    for (const cat of order) {
-      const items = filtered
-        .filter(c => c.category === cat)
-        .map(c => ({ ...c, globalIdx: idx++ }));
-      if (items.length) cats.push({ category: cat, items });
-    }
-    return { groups: cats, total: idx };
-  }, [filtered]);
-
-  const execute = useCallback((cmd: Command) => {
-    setIsOpen(false);
-    setTimeout(() => cmd.action(), 50);
-  }, []);
-
-  // Keyboard shortcut
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsOpen(prev => !prev);
-      }
+  const items = useMemo<Item[]>(() => {
+    const go = (path: string) => () => navigate(path);
+    const section = (id: string) => () => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' }); else navigate(id === 'home' ? '/' : `/#${id}`);
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
+    const out = (url: string) => () => { window.open(url, '_blank', 'noopener'); };
+    const all: Item[] = [
+      { group: 'Pages', label: 'Home', words: 'lab rack break network top', act: section('home') },
+      { group: 'Pages', label: 'Work', words: 'projects portfolio', act: go('/work') },
+      { group: 'Pages', label: 'Experience', words: 'about jobs education certifications journey', act: section('experience') },
+      { group: 'Pages', label: 'Résumé', words: 'resume cv', act: go('/resume') },
+      { group: 'Pages', label: 'Contact', words: 'email message hire linkedin', act: section('contact') },
+      { group: 'Pages', label: 'Books', words: 'library read guides', act: go('/books') },
+      { group: 'Pages', label: 'Videos', words: 'library youtube watch course', act: go('/videos') },
+      { group: 'Pages', label: 'How an alert is handled', words: 'environment splunk active directory firewall', act: go('/environment') },
+      ...PROJECTS.map(p => ({ group: 'Projects', label: splitTitle(p.title).name, hint: p.category, words: [p.title, ...p.tech, ...p.tags].join(' '), act: go(`/work/${p.id}`) })),
+      ...BOOKS.map(b => ({ group: 'Library', label: b.title, hint: 'Book', words: b.subjects.join(' '), act: go(`/books/${b.slug}`) })),
+      ...VIDEOS.map(v => ({ group: 'Library', label: v.title, hint: 'Video', words: v.topics.join(' '), act: go(`/videos/${v.slug}`) })),
+      ...SKILL_GROUPS.flatMap(g => g.skills).flatMap(s => {
+        const n = s.match ? countProjectsUsing(PROJECTS, s.match) : 0;
+        return n ? [{ group: 'Skills', label: s.label, hint: `${n} project${n === 1 ? '' : 's'}`, act: go(`/work?skill=${encodeURIComponent(s.label)}`) }] : [];
+      }),
+      { group: 'Settings and links', label: isReducedMotion() ? 'Turn animation on' : 'Turn animation off', words: 'reduced motion accessibility', act: () => { const r = !isReducedMotion(); setReducedMotion(r); toast(r ? 'Animation is off' : 'Animation is on'); } },
+      { group: 'Settings and links', label: 'Download résumé', hint: 'PDF', words: 'cv resume', act: () => { const a = document.createElement('a'); a.href = '/resume.pdf'; a.download = ''; a.click(); } },
+      user
+        ? { group: 'Settings and links', label: 'Sign out', words: 'account log out logout signout', act: () => { void signOut(); } }
+        : { group: 'Settings and links', label: 'Sign in', words: 'account log in login signin', act: go(loginHref()) },
+      { group: 'Settings and links', label: 'LinkedIn', words: 'contact message', act: out(LINKEDIN_URL) },
+      { group: 'Settings and links', label: 'GitHub', words: 'code source', act: out(GITHUB_URL) },
+    ];
+    return all;
+    // Rebuilt when it opens, so the animation row names the state it is in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigate, pathname, user, signOut, open]);
 
-  // The other way in, for a device with no key chord: the mobile menu asks.
-  useEffect(() => onOpenPalette(() => setIsOpen(true)), []);
+  const found = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const score = (i: Item) => (i.label.toLowerCase().includes(words[0] ?? '') ? 0 : 1);
+    // Nothing typed: the pages and the projects, not every skill and setting.
+    if (!words.length) return items.filter(i => i.group !== 'Skills' && i.group !== 'Library');
+    return items.filter(i => { const t = `${i.label} ${i.hint ?? ''} ${i.words ?? ''}`.toLowerCase(); return words.every(w => t.includes(w)); })
+      .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || score(a) - score(b));
+  }, [items, query]);
 
-  // The page stays put behind the palette; the wheel used to scroll it.
+  const run = useCallback((i: Item | undefined) => {
+    if (!i) return;
+    setOpen(false);
+    // After the page has been let go of, so a scroll is not swallowed by the lock.
+    window.setTimeout(i.act, 40);
+  }, [setOpen]);
+
   useEffect(() => {
-    if (!isOpen) return;
-    return lockScroll();
-  }, [isOpen]);
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null, unlock = lockScroll();
+    setQuery('');
+    setIndex(0);
+    input.current?.focus();
+    return () => { unlock(); before?.focus?.({ preventScroll: true }); };
+  }, [open]);
 
-  // Focus management
-  useEffect(() => {
-    if (isOpen) {
-      prevFocusRef.current = document.activeElement as HTMLElement;
-      setQuery('');
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    } else if (prevFocusRef.current) {
-      prevFocusRef.current.focus();
-    }
-  }, [isOpen]);
+  useEffect(() => setIndex(0), [query]);
+  useEffect(() => { list.current?.querySelector(`[data-idx="${index}"]`)?.scrollIntoView({ block: 'nearest' }); }, [index]);
 
-  // Internal keyboard nav
-  useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setIsOpen(false); return; }
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex(i => Math.min(i + 1, grouped.total - 1));
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex(i => Math.max(i - 1, 0));
-      }
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const cmd = filtered[selectedIndex];
-        if (cmd) execute(cmd);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, selectedIndex, filtered, grouped.total, execute]);
+  if (!open) return null;
 
-  // Reset selection when query changes
-  useEffect(() => { setSelectedIndex(0); }, [query]);
-
-  // Scroll selected into view
-  useEffect(() => {
-    if (!listRef.current) return;
-    const el = listRef.current.querySelector(`[data-idx="${selectedIndex}"]`);
-    el?.scrollIntoView({ block: 'nearest' });
-  }, [selectedIndex]);
-
-  // Nothing is rendered while it is closed, and it opens with a CSS animation.
-  // This component is mounted on every route, so anything it imports is
-  // downloaded on every page: it used to bring framer-motion with it.
-  if (!isOpen) return null;
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setIndex(i => Math.min(i + 1, found.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setIndex(i => Math.max(i - 1, 0)); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(found[index]); }
+    // One field and a list the arrows move through: Tab has nowhere to go.
+    else if (e.key === 'Tab') { e.preventDefault(); input.current?.focus(); }
+  };
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex justify-center animate-in fade-in duration-150"
-      style={{ paddingTop: '20vh' }}
-    >
-          {/* Overlay */}
-          <div
-            className="absolute inset-0 bg-background/80"
-            onClick={() => setIsOpen(false)}
+    <div className="fixed inset-0 z-[100] flex justify-center px-3 pt-[8vh] animate-in fade-in duration-150 sm:pt-[14vh]" onKeyDown={onKeyDown}>
+      <div className="absolute inset-0 bg-foreground/40" onClick={() => setOpen(false)} />
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label="Search the site" className="relative flex h-fit max-h-[min(560px,70dvh)] w-full max-w-[600px] flex-col overflow-hidden rounded-lg bg-popover">
+        <div className="flex items-center gap-3 border-b border-border px-4">
+          <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <input
+            ref={input}
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Search projects, books, videos and pages"
+            aria-label="Search the site"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-list"
+            aria-activedescendant={found[index] ? `palette-${index}` : undefined}
+            // It always has focus while the dialog is open; a ring round the
+            // whole top of the dialog says nothing.
+            className="h-14 min-w-0 flex-1 bg-transparent text-[17px] placeholder:text-muted-dim focus-visible:!outline-none"
           />
-
-          {/* Modal */}
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Command palette"
-            // A solid card on the site's own tokens. It was a hardcoded cyan and
-            // navy panel with a 24px backdrop blur and a cyan glow: the one part
-            // of the site that ignored pentest mode, and on an integrated GPU the
-            // blur re-sampled the whole page behind it every frame it was open.
-            className="relative w-[95vw] md:w-[90vw] max-w-[560px] h-fit rounded-lg overflow-hidden border border-border-strong bg-card animate-in fade-in zoom-in-95 duration-150"
-          >
-            {/* Search input */}
-            <div className="flex items-center border-b border-border px-5 py-4">
-              <Search className="w-[18px] h-[18px] mr-3 shrink-0 text-muted-foreground" />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Type a command or search..."
-                aria-label="Search commands"
-                // The site-wide focus ring is suppressed here and only here:
-                // the field is the whole top of the dialog and always has
-                // focus while it is open, so the ring was a permanent green
-                // box drawn around a borderless input.
-                className="min-w-0 flex-1 bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:!outline-none"
-              />
-              <span
-                className="ml-3 shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+          <button type="button" tabIndex={-1} onClick={() => setOpen(false)} className="-mr-2 flex h-11 items-center px-2 text-[14px] text-muted-foreground hover:text-foreground">Close</button>
+        </div>
+        <div ref={list} id="palette-list" role="listbox" aria-label="Results" className="overflow-y-auto overscroll-contain pb-2">
+          {!found.length && <p className="px-4 py-8 text-[15px] text-muted-foreground">Nothing matches “{query}”.</p>}
+          {found.map((i, n) => (
+            <div key={`${i.group}-${i.label}`} role="presentation">
+              {found[n - 1]?.group !== i.group && <p className="px-4 pb-1 pt-4 text-[13.5px] font-semibold text-muted-dim" role="presentation">{i.group}</p>}
+              <div
+                id={`palette-${n}`}
+                data-idx={n}
+                role="option"
+                aria-selected={n === index}
+                onClick={() => run(i)}
+                onMouseMove={() => { if (n !== index) setIndex(n); }}
+                className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 border-l-[3px] px-4 py-2 ${n === index ? 'border-signal bg-muted' : 'border-transparent'}`}
               >
-                ESC
-              </span>
+                <span className="min-w-0 text-[16px] font-medium">{i.label}</span>
+                {i.hint && <span className="shrink-0 text-[14px] text-muted-foreground">{i.hint}</span>}
+              </div>
             </div>
-
-            {/* Results */}
-            <div ref={listRef} className="overflow-y-auto" style={{ maxHeight: '360px' }}>
-              {grouped.groups.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
-                  <FileQuestion className="w-8 h-8 mb-2 opacity-40" />
-                  <span className="text-sm">No results found</span>
-                </div>
-              ) : (
-                grouped.groups.map(group => {
-                  const Icon = CATEGORY_ICONS[group.category] || Folder;
-                  return (
-                    <div key={group.category}>
-                      <div className="px-5 pt-3 pb-1 text-[10px] font-mono uppercase tracking-[1.5px] text-muted-foreground">
-                        {group.category}
-                      </div>
-                      {group.items.map(item => {
-                        const isSelected = item.globalIdx === selectedIndex;
-                        return (
-                          <button
-                            key={item.label}
-                            data-idx={item.globalIdx}
-                            onClick={() => execute(item)}
-                            onMouseEnter={() => setSelectedIndex(item.globalIdx)}
-                            // Tabbing to a row selects it, so the ring and the
-                            // highlight are never on two different rows. The
-                            // ring is drawn inside the row: the dialog clips
-                            // its overflow, and an outset ring lost both sides.
-                            onFocus={() => setSelectedIndex(item.globalIdx)}
-                            className={
-                              'w-full flex items-center gap-3 border-l-2 px-5 py-2.5 text-left transition-colors focus-visible:outline-offset-[-2px] ' +
-                              (isSelected ? 'border-primary bg-primary/[0.06]' : 'border-transparent')
-                            }
-                          >
-                            <Icon className={'w-[18px] h-[18px] shrink-0 ' + (isSelected ? 'text-primary' : 'text-muted-foreground')} />
-                            <span className="flex-1 text-[13px] md:text-sm text-foreground truncate">{item.label}</span>
-                            {item.hint && (
-                              // Dropped on a phone, where it was taking the
-                              // width the label needed and the label was
-                              // the half being cut off.
-                              <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline">{item.hint}</span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Footer */}
-            <div
-              className="flex items-center gap-3 border-t border-border px-5 py-2.5 font-mono text-[11px] text-muted-dim"
-            >
-              <span>↑↓ Navigate</span>
-              <span>·</span>
-              <span>↵ Select</span>
-              <span>·</span>
-              <span>esc Close</span>
-            </div>
-          </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

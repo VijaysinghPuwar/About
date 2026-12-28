@@ -5,9 +5,10 @@ import { cn } from '@/lib/utils';
 
 /** The swatch for each page theme is the page itself, at the size of a thumb. */
 const SWATCH: Record<ReaderPage, { bg: string; fg: string }> = {
-  site: { bg: 'hsl(var(--background))', fg: 'hsl(240 8% 88%)' },
+  site: { bg: 'hsl(var(--background))', fg: 'hsl(var(--foreground))' },
   plain: { bg: '#ffffff', fg: 'hsl(240 6% 16%)' },
   paper: { bg: '#f6f0e3', fg: 'hsl(30 14% 17%)' },
+  night: { bg: '#121416', fg: 'hsl(210 8% 86%)' },
 };
 
 /**
@@ -35,11 +36,11 @@ export function ReaderSettingsPanel() {
           collisionPadding={12}
           data-page={settings.page}
           style={{ background: 'var(--r-bg)' }}
-          className="reader reader-panel z-[60] w-[min(300px,calc(100vw-24px))] rounded-xl border p-4 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.5)] outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          className="reader reader-panel z-[60] w-[min(300px,calc(100vw-24px))] rounded-xl border p-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.35)] outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
         >
           <fieldset>
-            <legend className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[hsl(var(--r-dim))]">Page</legend>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Page theme">
+            <legend className="mb-2.5 text-[14px] font-medium text-[hsl(var(--r-dim))]">Page</legend>
+            <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Page theme">
               {PAGES.map(p => {
                 const active = settings.page === p.id;
                 return (
@@ -67,7 +68,7 @@ export function ReaderSettingsPanel() {
           </fieldset>
 
           <fieldset className="mt-5">
-            <legend className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[hsl(var(--r-dim))]">Typeface</legend>
+            <legend className="mb-2.5 text-[14px] font-medium text-[hsl(var(--r-dim))]">Typeface</legend>
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-[hsl(var(--r-surface))] p-1" role="radiogroup" aria-label="Typeface">
               {(['sans', 'serif'] as const).map(f => {
                 const active = settings.font === f;
@@ -87,7 +88,7 @@ export function ReaderSettingsPanel() {
                     style={{
                       fontFamily: f === 'serif'
                         ? "'Iowan Old Style', 'Charter', 'Sitka Text', Cambria, Georgia, serif"
-                        : "'IBM Plex Sans', system-ui, sans-serif",
+                        : "'Archivo Variable', system-ui, sans-serif",
                     }}
                   >
                     {f === 'serif' ? 'Serif' : 'Sans'}
@@ -98,7 +99,7 @@ export function ReaderSettingsPanel() {
           </fieldset>
 
           <fieldset className="mt-5">
-            <legend className="mb-2.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[hsl(var(--r-dim))]">Text size</legend>
+            <legend className="mb-2.5 text-[14px] font-medium text-[hsl(var(--r-dim))]">Text size</legend>
             <div className="flex items-center gap-2">
               <button
                 type="button"
