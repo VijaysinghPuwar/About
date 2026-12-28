@@ -782,7 +782,7 @@ export async function createLab(opts: LabOptions) {
     return moved || loose || drag.held || drawers.some(d => d.open !== d.want) || Math.abs(aim.x - pointer.x) + Math.abs(aim.y - pointer.y) > 0.01;
   }
 
-  let slow = 0, seen = 0, clean = 0, raised = 0, drawn = 0, busy = true;
+  let slow = 0, seen = 0, quick = Infinity, late = 25, clean = 0, raised = 0, drawn = 0, busy = true;
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     const gap = now - last;
@@ -802,13 +802,18 @@ export async function createLab(opts: LabOptions) {
      but not for ever: a picture that keeps changing is worse than a plain one. */
   function pace(gap: number) {
     seen++;
-    if (gap > 25) slow++;
+    quick = Math.min(quick, gap);
+    if (gap > late) slow++;
     if (seen < 45) return;
+    // An iPhone saving its battery allows thirty frames a second, however little
+    // is drawn. If drawing less changed nothing, that is the pace, not a struggle.
+    if (level === 2 && slow > 40 && quick > 27 && late < 40) { late = 45; level = 0; slow = 0; }
     if (slow > 6) { clean = 0; level = Math.min(level + 1, LEVELS.length - 1); }
     else if (slow > 0) clean = 0;
     else if (level && ++clean > 6 && raised < 3) { clean = 0; raised++; level--; }
     if (LEVELS[level] !== ratio) { ratio = LEVELS[level]; resize(); }
     seen = slow = 0;
+    quick = Infinity;
   }
 
   function resize() {

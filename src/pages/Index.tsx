@@ -67,9 +67,9 @@ export default function Index() {
       <div ref={tags} className="lab-tags z-[1]" aria-hidden="true" />
 
       {/* ── Opening ── */}
-      <section id="home" aria-labelledby="name" className="relative z-[2] mx-auto flex min-h-[100svh] max-w-[1600px] flex-col pt-[68px] wide:h-[100svh] wide:min-h-[640px] wide:pt-0 low:min-h-[580px] short:min-h-[375px]">
-        <div className="page-gutter pointer-events-none relative z-[2] pt-3 wide:absolute wide:left-0 wide:top-0 wide:w-[46%] wide:pt-[clamp(76px,13vh,136px)] short:pt-14">
-          <h1 id="name" className="display short:!text-[38px]">Vijaysingh <br />Puwar</h1>
+      <section id="home" aria-labelledby="name" className="relative z-[2] mx-auto flex min-h-[100svh] max-w-[1600px] flex-col pt-[68px] wide:h-[100svh] wide:min-h-[640px] wide:pt-0 low:min-h-[580px] short:min-h-[316px]">
+        <div className="page-gutter pointer-events-none relative z-[2] pt-3 wide:absolute wide:left-0 wide:top-0 wide:w-[46%] wide:pt-[clamp(76px,13vh,136px)] short:pt-[54px]">
+          <h1 id="name" className="display short:!text-[3.7vw]">Vijaysingh <br className="short:hidden" />Puwar</h1>
           <p className="mt-3 text-[19px] font-semibold leading-tight wide:mt-5 wide:text-[22px] low:mt-3 short:mt-2 short:text-[17px]">{ROLE}</p>
           <p className="mt-2.5 max-w-[39ch] text-[15.5px] leading-[1.45] text-muted-foreground wide:mt-3 wide:text-[17px] low:max-w-[36ch] low:text-[16px] short:mt-1.5 short:text-[14.5px]">
             This is a data center network I built in a lab. Break something and watch the traffic find another way.
@@ -78,7 +78,7 @@ export default function Index() {
             <button type="button" onClick={main} className="btn-signal h-12 rounded-md px-4 text-[15px] xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-2.5 short:text-[14px]">
               {broken.size ? 'Fix it' : 'Break something'}
             </button>
-            <Link to="/#projects" onClick={e => { e.preventDefault(); document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-outline inline-flex h-12 items-center rounded-md px-4 text-[15px] font-semibold xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-2.5 short:text-[14px]">
+            <Link to="/#projects" onClick={e => { e.preventDefault(); document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-outline inline-flex h-12 items-center rounded-md bg-background px-4 text-[15px] font-semibold xs:px-5 xs:text-[16px] tiny:px-3.5 short:h-11 short:px-2.5 short:text-[14px]">
               See my work
             </Link>
           </div>
@@ -86,7 +86,7 @@ export default function Index() {
 
         <Stage innerRef={hero} get={get} ready={ready} broken={broken} onPick={toggle} />
 
-        <div className="page-gutter pointer-events-none relative z-[2] pb-5 opacity-[var(--out,1)] has-[:focus-visible]:opacity-100 wide:mt-auto wide:pb-7 low:pb-5 short:pb-3 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+        <div className="page-gutter pointer-events-none relative z-[2] pb-5 opacity-[var(--out,1)] has-[:focus-visible]:opacity-100 wide:mt-auto wide:pb-7 low:pb-5 short:pb-2 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
           <div className="flex flex-col gap-3 wide:flex-row wide:items-end wide:justify-between wide:gap-10">
             <p role="status" className="min-h-[4.2em] tiny:min-h-[5.6em] max-w-[62ch] text-[15px] leading-[1.4] wide:min-h-[2.8em] wide:text-[16px] text-pretty low:text-[15px] short:text-[13.5px]">
               <strong className="font-bold">{now.title}</strong>{' '}
@@ -102,7 +102,7 @@ export default function Index() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => drill(id)}
-                    className={cn('h-10 rounded-md border px-3 text-[14px] font-medium short:px-2 short:text-[13px]', on ? 'border-signal bg-signal text-signal-ink' : 'border-border-strong bg-background text-foreground hover:border-foreground')}
+                    className={cn('h-10 rounded-md border px-3 text-[14px] font-medium short:h-[39px] short:px-2 short:text-[13px]', on ? 'border-signal bg-signal text-signal-ink' : 'border-border-strong bg-background text-foreground hover:border-foreground')}
                   >
                     {RECORDED[id].button}
                   </button>
@@ -115,33 +115,35 @@ export default function Index() {
 
       {/* ── Work: the page pins, and the camera goes down the rack ── */}
       <section ref={track} id="projects" aria-labelledby="work" className="relative z-[2] h-[calc(100svh+255vh)] scroll-mt-[-4.5rem]">
-        <div data-pin className="sticky top-0 h-[100svh] min-h-[540px] overflow-hidden short:min-h-[360px]">
-          <div className="page-gutter mx-auto flex h-full max-w-[1600px] flex-col pb-6 pt-[72px] wide:grid wide:grid-cols-[minmax(0,34%)_minmax(0,1fr)] wide:items-center wide:gap-[4vw] wide:pb-8 short:grid-cols-[minmax(0,40%)_minmax(0,1fr)] tiny:pb-3 short:pb-2 short:pt-[70px]">
-            {/* Stacked, the rack goes on down behind the words, so they bring their own floor. */}
-            <div className="relative isolate order-2 flex min-h-0 flex-1 flex-col has-[:focus-visible]:opacity-100 wide:opacity-[var(--in,1)] before:absolute before:inset-x-[calc(-1*var(--gutter))] before:-bottom-24 before:top-0 before:-z-10 before:bg-background wide:order-none wide:h-[min(560px,76svh)] wide:before:hidden low:h-[min(520px,82svh)] short:h-full">
+        <div data-pin className="sticky top-0 h-[100svh] min-h-[440px] overflow-hidden short:min-h-[280px]">
+          <div className="page-gutter mx-auto flex h-full max-w-[1600px] flex-col pb-6 pt-[72px] wide:grid wide:grid-cols-[minmax(0,34%)_minmax(0,1fr)] wide:items-center wide:gap-[4vw] wide:pb-8 short:grid-cols-[minmax(0,44%)_minmax(0,1fr)] tiny:pb-2 short:pb-1 short:pt-[66px]">
+            {/* Stacked, the words take the height they need and the rack the rest, so no
+                screen is too short for both. The rack goes on down behind the words, so
+                they bring their own floor. */}
+            <div className="relative isolate order-2 flex shrink-0 flex-col has-[:focus-visible]:opacity-100 wide:opacity-[var(--in,1)] before:absolute before:inset-x-[calc(-1*var(--gutter))] before:-bottom-24 before:top-0 before:-z-10 before:bg-background wide:order-none wide:h-[min(560px,76svh)] wide:before:hidden low:h-[min(520px,82svh)] short:h-full">
               <h2 id="work" className="sr-only wide:not-sr-only wide:text-[17px] wide:font-semibold low:hidden">Work</h2>
-              <div className="relative mt-4 flex-1 wide:mt-8 low:mt-0 tiny:mt-3">
+              <div className="mt-4 grid flex-1 content-start pb-4 wide:mt-8 low:mt-0 tiny:mt-2 tiny:pb-2.5 short:pb-2">
                 {FEATURED.map((f, i) => <Panel key={f.id} {...f} active={i === step} />)}
               </div>
               <div className="flex flex-col items-start gap-1 border-t border-border-strong pt-3 tiny:gap-0 tiny:pt-1 short:gap-0 short:pt-1">
-                <div className="-ml-2 flex flex-wrap">
+                <div className="-ml-1.5 flex flex-wrap sm:-ml-2 short:-ml-1">
                   {FEATURED.map((f, i) => (
                     <button
                       key={f.id}
                       type="button"
                       aria-current={i === step ? 'step' : undefined}
                       onClick={() => goToStep(track.current, i)}
-                      className={cn('h-10 px-2 text-[14px] font-medium short:px-1.5 short:text-[13px]', i === step ? 'text-foreground' : 'text-muted-dim hover:text-foreground')}
+                      className={cn('h-10 px-1.5 text-[13px] font-medium xs:text-[13.5px] min-w-0 sm:px-2 sm:text-[14px] short:h-9 short:px-1 short:text-[12.5px]', i === step ? 'text-foreground' : 'text-muted-dim hover:text-foreground')}
                     >
                       <span className={cn('border-b-2 pb-0.5', i === step ? 'border-signal' : 'border-transparent')}>{splitTitle(getProject(f.id)!.title).name}</span>
                     </button>
                   ))}
                 </div>
-                <Link to="/work" className="link inline-flex h-10 items-center text-[15px] font-semibold">See all {PROJECTS.length} projects</Link>
+                <Link to="/work" className="link inline-flex h-10 items-center text-[15px] font-semibold short:h-9 short:text-[14px]">See all {PROJECTS.length} projects</Link>
               </div>
             </div>
 
-            <div ref={work} className="relative order-1 h-[41svh] shrink-0 tiny:h-[27svh] wide:order-none wide:h-[min(640px,76svh)] short:h-[74svh]">
+            <div ref={work} className="relative order-1 min-h-0 flex-1 wide:order-none wide:flex-none wide:h-[min(640px,76svh)] short:h-[74svh]">
               {!ready && FEATURED.map((f, i) => (
                 <img key={f.id} src={VISUALS[f.id].src} alt="" width={1440} height={854} loading="lazy" className={cn('absolute inset-0 m-auto max-h-full w-auto max-w-full rounded-md', i !== step && 'invisible')} />
               ))}
@@ -182,7 +184,7 @@ function Panel({ id, line, fact, active }: { id: string; line: string; fact: str
   return (
     <article
       aria-hidden={!active}
-      className={cn('absolute inset-x-0 top-0 transition-[opacity,transform,visibility] duration-300', active ? 'visible opacity-100' : 'invisible translate-y-2 opacity-0')}
+      className={cn('col-start-1 row-start-1 transition-[opacity,transform,visibility] duration-300', active ? 'visible opacity-100' : 'invisible translate-y-2 opacity-0')}
     >
       <h3 className="section-title tiny:!text-[27px] short:!text-[26px]">{name}</h3>
       <p className="mt-3 max-w-[34ch] text-[17px] leading-[1.4] tiny:mt-2 tiny:text-[16px] wide:mt-5 wide:text-[20px] low:mt-3 low:text-[18px] short:mt-1.5 short:text-[15px]">{line}</p>
@@ -266,7 +268,7 @@ function Stage({ innerRef, get, ready, broken, onPick }: {
       data-stage=""
     >
       {/* What the camera has to fit in: the pressable area is larger. */}
-      <div ref={innerRef} className="absolute inset-x-[4%] bottom-6 top-3 wide:bottom-[104px] wide:left-[11%] wide:right-[4.5%] wide:top-[84px] low:left-[calc(324px-17.7%)] low:top-[64px] short:bottom-[60px] short:top-[56px]">
+      <div ref={innerRef} className="absolute inset-x-[4%] bottom-6 top-3 sm:left-[23%] wide:bottom-[104px] wide:left-[11%] wide:right-[4.5%] wide:top-[84px] low:left-[calc(324px-17.7%)] low:top-[64px] short:bottom-[60px] short:top-[56px]">
         <Still view="hero" ready={ready} />
       </div>
       {hovering && (

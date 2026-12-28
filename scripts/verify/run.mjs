@@ -65,6 +65,11 @@ const suites = [
   ['the room, phone on its side', 'lab-test.mjs', '812x375m'],
   ['the room, small phone on its side', 'lab-test.mjs', '667x375m'],
   ['the room, smallest phone on its side', 'lab-test.mjs', '640x360m'],
+  // What is left of the screen between a phone browser's own bars.
+  ['the room, phone with its bars', 'lab-test.mjs', '393x659m'],
+  ['the room, small phone with its bars', 'lab-test.mjs', '360x620m'],
+  ['the room, phone on its side with its bars', 'lab-test.mjs', '734x331m'],
+  ['the room, large tablet upright', 'lab-test.mjs', '1032x1290m'],
   ['navigation, search, menu, scrolling, keyboard', 'site-test.mjs'],
   ['every page, project, video and book', 'pages-test.mjs'],
   ['backend requests and sign-in', 'auth-test.mjs'],
