@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { BookCover } from '@/components/books/BookCover';
+import { LibraryTitle } from '@/components/LibraryTitle';
 import { useAuth } from '@/hooks/useAuth';
 import { loginHref } from '@/lib/auth-redirect';
 import {
@@ -63,20 +64,19 @@ export default function Books() {
         description="Long-form technical guides to Vijaysingh Puwar's own software projects, each written against a specific commit and checked against the source."
       />
 
-      <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-28 sm:pt-32">
-        <header className="max-w-[640px]">
-          <p className="section-heading">Library</p>
-          <h1 className="section-title mt-3">Books</h1>
-          <p className="mt-4 text-[15.5px] leading-relaxed text-muted-foreground">
-            Long-form guides to projects I have built, each pinned to one commit and checked
-            against the source. {user ? 'Your place is saved as you read, on every device you sign in on.' : 'Free to read once you sign in; your place is saved as you go.'}
+      <div className="page-gutter mx-auto max-w-[1600px] pb-24 pt-28 sm:pt-36">
+        <header>
+          <LibraryTitle at="Books" />
+          <p className="mt-5 max-w-[56ch] text-[17px] leading-[1.5] text-muted-foreground">
+            Long guides to things I have built, checked against the source.{' '}
+            {user ? 'Your place is saved as you read.' : 'Free to read once you sign in, which is how it keeps your place.'}
           </p>
         </header>
 
         {user && ready && resume && <ContinuePanel book={resume.book} progress={resume.progress} />}
 
         <section aria-label="All books" className="mt-14 sm:mt-16">
-          <ul className="grid grid-cols-2 gap-x-5 gap-y-12 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10">
+          <ul className="grid grid-cols-2 gap-x-5 gap-y-12 sm:grid-cols-3 sm:gap-x-9 lg:grid-cols-4 lg:gap-x-12">
             {shelf.map((book, i) => (
               <li key={book.slug}>
                 <ShelfItem book={book} progress={progress[book.slug]} signedIn={!!user} eager={i < 4} />
@@ -92,7 +92,7 @@ export default function Books() {
 function ContinuePanel({ book, progress }: { book: Book; progress: BookProgress }) {
   const chapter = book.chapters.find(c => c.id === progress.chapterId) ?? book.chapters[0];
   return (
-    <section aria-label="Continue reading" className="panel mt-10 flex items-center gap-5 rounded-lg p-4 sm:gap-6 sm:p-5">
+    <section aria-label="Continue reading" className="mt-12 flex items-center gap-5 border-y border-border-strong py-5 sm:gap-7">
       <Link to={chapterUrl(book.slug, chapter.id)} className="w-[64px] shrink-0 sm:w-[76px]" tabIndex={-1} aria-hidden="true">
         <BookCover book={book} eager />
       </Link>
@@ -107,13 +107,13 @@ function ContinuePanel({ book, progress }: { book: Book; progress: BookProgress 
           <div className="reading-meter max-w-[220px] flex-1" aria-hidden="true">
             <span style={{ transform: `scaleX(${progress.percent / 100})` }} />
           </div>
-          <span className="font-mono text-[11.5px] tabular-nums text-muted-dim">{formatPercent(progress.percent)}</span>
+          <span className="text-[13px] tabular-nums text-muted-dim">{formatPercent(progress.percent)}</span>
         </div>
       </div>
       <Link
         to={chapterUrl(book.slug, chapter.id)}
         aria-label={`Resume ${book.title}`}
-        className="gradient-btn inline-flex h-11 shrink-0 items-center rounded-md px-4 text-[14px] sm:h-10 sm:px-5"
+        className="btn-solid inline-flex h-11 shrink-0 items-center rounded-md px-4 text-[14px] sm:h-10 sm:px-5"
       >
         Resume
       </Link>
@@ -148,11 +148,11 @@ function ShelfItem({
 
       <div className="mt-2 flex h-11 items-center justify-between gap-2">
         {progress?.finishedAt ? (
-          <span className="inline-flex items-center gap-1.5 font-mono text-[13px] tabular-nums text-primary">
+          <span className="inline-flex items-center gap-1.5 text-[13px] tabular-nums text-foreground">
             100% <Check className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         ) : (
-          <span className="font-mono text-[13px] tabular-nums text-muted-foreground">{formatPercent(percent)}</span>
+          <span className="text-[13px] tabular-nums text-muted-foreground">{formatPercent(percent)}</span>
         )}
 
         <DropdownMenu>

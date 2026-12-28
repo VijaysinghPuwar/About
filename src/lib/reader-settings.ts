@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from 'react';
   reading_progress row: the size that suits a phone is wrong on a monitor.
 */
 
-export type ReaderPage = 'site' | 'plain' | 'paper';
+export type ReaderPage = 'site' | 'plain' | 'paper' | 'night';
 export type ReaderFont = 'sans' | 'serif';
 
 export interface ReaderSettings {
@@ -19,9 +19,10 @@ export interface ReaderSettings {
 
 export const TEXT_SIZES = [15, 16, 17.5, 19, 21, 23] as const;
 export const PAGES: { id: ReaderPage; label: string }[] = [
-  { id: 'site', label: 'Site' },
+  { id: 'site', label: 'Gray' },
   { id: 'plain', label: 'Plain' },
   { id: 'paper', label: 'Paper' },
+  { id: 'night', label: 'Night' },
 ];
 
 const KEY = 'vj-reader';

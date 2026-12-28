@@ -1,9 +1,11 @@
 # Vijaysingh Puwar — Portfolio
 
-Portfolio of a systems and security engineer. The home page opens with a working
-terminal and covers projects, experience, skills and contact. Around it are a web
-résumé, a library of technical books with its own reader, and a page for each
-video. Reading a book needs a sign-in; everything else is public.
+Portfolio of a systems and security engineer. The home page is a 3D model of a
+data center network I built in a lab: unplug a cable or turn a switch off and the
+traffic finds another way, with the result my own lab test recorded. Around it are
+a page for each project, a web résumé, a library of technical books with its own
+reader, and a page for each video. Reading a book needs a sign-in; everything else
+is public.
 
 **Live:** https://vijaysinghpuwar.com
 
@@ -15,6 +17,7 @@ video. Reading a book needs a sign-in; everything else is public.
 | ---------- | ----------------------------------------------------------- |
 | Build      | Vite 5, TypeScript 5.8, SWC                                  |
 | UI         | React 18, Tailwind CSS 3, shadcn/ui (Radix), CSS animation   |
+| 3D         | three.js on its own, models and baked light from Blender     |
 | Data/state | Static JSON for content, React Hook Form + Zod               |
 | Backend    | Supabase (Postgres, Auth, Edge Functions)                    |
 | Auth       | Supabase Auth: Google, or a link by email                    |
@@ -22,16 +25,23 @@ video. Reading a book needs a sign-in; everything else is public.
 ## Architecture
 
 The home page is **one scrolling page** (`src/pages/Index.tsx`) with `#home`,
-`#projects`, `#experience`, `#skills` and `#contact` sections, and the navigation
-follows them as you scroll. The other pages are routes of their own.
+`#projects`, `#experience` and `#contact` sections over one drawing of the room.
+The other pages are routes of their own.
+
+`src/lab/` is that drawing. `network.ts` is the lab as a graph: the devices, the
+cables, where each stream of traffic goes, and the five failures that were tested,
+with their recorded results. It has no drawing in it, so the tests can hold it to
+the lab's own notes. `scene.ts` is the three.js side, loaded after the page has
+painted. A browser without WebGL gets still pictures and the same words.
 
 Routes in `src/App.tsx`:
 
 | Route                      | Purpose                                    |
 | -------------------------- | ------------------------------------------ |
 | `/`                        | The home page                              |
+| `/work`, `/work/:id`       | Every project, and a page for each         |
 | `/resume`                  | The résumé as a page; `/resume.pdf` is the same document |
-| `/environment`             | The home page's network diagram, explained |
+| `/environment`             | How an alert is handled, and what each part of a network does |
 | `/books`, `/books/:slug`   | The library, and each book's contents      |
 | `/books/:slug/read/:chapterId?` | The reader (sign-in required)         |
 | `/videos`, `/videos/:slug` | The videos, one page each                  |
@@ -48,7 +58,7 @@ authenticated access immediately.
 
 | Tier          | Sees                                                                   |
 | ------------- | ---------------------------------------------------------------------- |
-| Anonymous     | The whole public portfolio: hero, skills, **all projects** with their public repository links, experience, the résumé page and PDF, the videos and every book's contents. |
+| Anonymous     | The whole public portfolio: **all projects** with their public repository links, experience, the résumé page and PDF, the videos and every book's contents. |
 | Authenticated | The above plus the book reader, which keeps the reader's place. |
 | Administrator | The above plus `/admin`. Admin comes from a row in `user_roles`, never from signing in. |
 
@@ -65,7 +75,8 @@ static files and can be fetched directly.
 src/
   components/      Site components + shadcn/ui primitives in ui/
   pages/           Route components
-  hooks/           useAuth, useTheme, use-mobile, use-toast
+  hooks/           useAuth, usePauseOffscreen, use-mobile, use-toast
+  lab/             The 3D room on the home page, and the network it shows
   lib/             Utilities, auth redirect, MCP tool definitions
   data/            The site's content: projects.json, books.json, videos.ts
   integrations/    Supabase and Lovable clients
@@ -136,7 +147,7 @@ variables reach the browser, so keep service-role keys out of this file entirely
 | `npm run build:dev` | Development-mode build                 |
 | `npm run preview`   | Serve the built `dist/` locally        |
 | `npm run lint`      | ESLint over the repo                   |
-| `npm run verify`    | Build, then test the build in headless Chrome: the terminal, every page, project, video and chapter, sign-in against a local stand-in, layout at every width, personal data, and what a visit costs the backend. About 20 minutes. Run before every push. Needs Node 22.18+ and Chrome. |
+| `npm run verify`    | Build, then test the build in headless Chrome: the 3D room and its failures, every page, project, video and chapter, sign-in against a local stand-in, layout at every width, personal data, and what a visit costs the backend. About 20 minutes. Run before every push. Needs Node 22.18+ and Chrome. |
 
 ## Deployment
 

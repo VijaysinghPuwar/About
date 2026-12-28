@@ -58,7 +58,7 @@ check('signed out, home: backend client not downloaded', !loadedClient(p), p.fil
 check('signed out, home: no request to the backend', p.attempts.length === 0, JSON.stringify(p.attempts));
 const seenSignedOut = await contact(p, 'signed out');
 
-for (const route of ['/resume', '/videos', '/videos/ospf-course', '/books', '/books/r2dock', '/environment', '/no-such-page']) {
+for (const route of ['/work', '/work/r2dock', '/resume', '/videos', '/videos/ospf-course', '/books', '/books/r2dock', '/environment', '/no-such-page']) {
   reset(p);
   await p.goto(BASE + route, { settle: 1800 });
   check(`signed out, ${route}: no client, no backend request`, !loadedClient(p) && p.attempts.length === 0, JSON.stringify({ client: loadedClient(p), attempts: p.attempts }));
@@ -176,12 +176,12 @@ await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `
 await p.goto(BASE + '/videos', { settle: 2500 });
 const bar = await p.eval(`(() => {
   const a = document.querySelector('nav button[aria-haspopup="menu"]')?.getBoundingClientRect();
-  return { offered: __bar.offered, books: [...__bar.books], avatarRight: a && Math.round(a.right), margin: Math.round(innerWidth - parseFloat(getComputedStyle(document.querySelector('nav > div')).paddingRight)), name: document.querySelector('nav button[aria-haspopup="menu"]')?.textContent };
+  return { offered: __bar.offered, books: [...__bar.books], avatarRight: a && Math.round(a.right), margin: Math.round(innerWidth - parseFloat(getComputedStyle(document.querySelector('nav > div')).paddingRight)), name: document.querySelector('nav button[aria-haspopup="menu"]')?.getAttribute('aria-label') };
 })()`);
 check('signed in: "Sign in" never flashes while the session is restored', bar.offered === 0, JSON.stringify(bar));
 check('signed in: the bar does not move when the avatar arrives', bar.books.length === 1, JSON.stringify(bar));
 check('signed in, 980px: the avatar is inside the page margin', bar.avatarRight > 0 && bar.avatarRight <= bar.margin, JSON.stringify(bar));
-check('signed in: the avatar says what it is', /account menu/.test(bar.name ?? ''), String(bar.name));
+check('signed in: the avatar says what it is', bar.name === 'Account menu', String(bar.name));
 await p.close();
 p = await openSignedIn({ session: null });
 await p.goto(BASE + chapter, { settle: 1200 });
@@ -251,7 +251,7 @@ await p.close();
 
 p = await openSignedIn({ status: 'blocked' });
 await p.goto(BASE + chapter, { settle: 1200 });
-check('blocked account: told so, and shown nothing else', !!(await until(p, `location.pathname === '/blocked' && /Access Denied/.test(document.body.innerText)`)), await at(p));
+check('blocked account: told so, and shown nothing else', !!(await until(p, `location.pathname === '/blocked' && /Access denied/.test(document.body.innerText)`)), await at(p));
 await p.close();
 
 p = await openSignedIn({ status: 'error' });

@@ -5,30 +5,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { BackToTop } from "@/components/BackToTop";
+import { PaletteHost } from "@/components/PaletteHost";
 import { AuthProvider } from "@/hooks/useAuth";
-import { ThemeProvider } from "@/hooks/useTheme";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { CyberGrid } from "@/components/CyberGrid";
-
-/*
-  Ambient effects, deliberately down to two.
-
-  The site previously ran a cursor spotlight, a cursor trail, a mouse-reactive
-  canvas grid, a preloader, a theme-transition scan line with synthesized audio,
-  and a Konami-code rainbow mode, all at once. Individually clever, collectively
-  noise, and none of them helped anyone read the work. What survives:
-
-    1. A static rule grid behind the hero (CyberGrid). It frames the terminal
-       and fades out before the content.
-    2. Section fade-up on scroll (SectionReveal). It marks where a section
-       begins without decorating it.
-
-  Everything else was removed rather than tuned down.
-*/
-const CommandPalette = lazy(() =>
-  import("@/components/CommandPalette").then(m => ({ default: m.CommandPalette }))
-);
 
 import Index from "./pages/Index";
 
@@ -36,6 +15,8 @@ import Index from "./pages/Index";
    console above all, used to be imported eagerly, so a first visit parsed and
    compiled a few hundred kilobytes of code it would never run. On a slow CPU
    that is the difference between the hero arriving and the hero waiting. */
+const Work = lazy(() => import("./pages/Work"));
+const Project = lazy(() => import("./pages/Project"));
 const Login = lazy(() => import("./pages/Login"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const Blocked = lazy(() => import("./pages/Blocked"));
@@ -83,32 +64,24 @@ function ScrollReset() {
 const App = () => (
   <HelmetProvider>
       <TooltipProvider>
-      <ThemeProvider>
         <AuthProvider>
-          <CyberGrid />
           <Sonner />
-          <div className="min-h-[100dvh] bg-background">
+          <div className="min-h-[100dvh]">
             <BrowserRouter>
               <ScrollReset />
-              <Suspense fallback={null}>
-                <CommandPalette />
-              </Suspense>
+              <PaletteHost />
               <Navigation />
-              <main className="relative z-[1]">
+              <main className="relative">
                 <Suspense fallback={<div className="min-h-[100dvh]" />}>
                 <Routes>
                   <Route path="/" element={<Index />} />
+                  <Route path="/work" element={<Work />} />
+                  <Route path="/work/:id" element={<Project />} />
                   <Route path="/login" element={<Login />} />
                   <Route path="/auth/callback" element={<AuthCallback />} />
                   <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
                   <Route path="/blocked" element={<Blocked />} />
-                  {/* Public on purpose, no ProtectedRoute. Resume.tsx is now
-                      transcribed from the canonical /resume.pdf, so the page and
-                      the download agree. It previously went unrouted because the
-                      page contradicted the verified record; that content is gone. */}
                   <Route path="/resume" element={<Resume />} />
-                  {/* The long read behind the hero schematic; each node on the
-                      home page links to its section here. */}
                   <Route path="/environment" element={<Environment />} />
                   <Route path="/admin" element={<ProtectedRoute requireAdmin><Admin /></ProtectedRoute>} />
                   {/* The shelf and each book's page are public, so a book can
@@ -124,11 +97,9 @@ const App = () => (
                 </Suspense>
               </main>
               <Footer />
-              <BackToTop />
             </BrowserRouter>
           </div>
         </AuthProvider>
-      </ThemeProvider>
       </TooltipProvider>
   </HelmetProvider>
 );

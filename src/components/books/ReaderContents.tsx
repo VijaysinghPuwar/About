@@ -62,7 +62,7 @@ export function ReaderContents({
               <Dialog.Title className="line-clamp-2 text-[15px] font-semibold leading-snug text-[hsl(var(--r-strong))]">
                 {book.title}
               </Dialog.Title>
-              <Dialog.Description className="mt-1 font-mono text-[11.5px] tabular-nums text-[hsl(var(--r-dim))]">
+              <Dialog.Description className="mt-1 text-[13px] tabular-nums text-[hsl(var(--r-dim))]">
                 {formatPercent(progress?.percent ?? 0)} read · chapter {index + 1} of {book.chapters.length}
               </Dialog.Description>
             </div>

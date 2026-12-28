@@ -75,7 +75,7 @@ const contrast = (text, on) => `(() => {
   const a = lum(paint(${text})), b = lum(paint(${on}));
   return +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1);
 })()`;
-for (const theme of ['site', 'plain', 'paper']) {
+for (const theme of ['site', 'plain', 'paper', 'night']) {
   await p.eval(`document.querySelector('.reader').dataset.page = ${JSON.stringify(theme)}, 1`); await sleep(200);
   const page = `getComputedStyle(document.querySelector('.reader')).backgroundColor`;
   const body = await p.eval(contrast(`getComputedStyle(document.querySelector('.book-prose p')).color`, page));

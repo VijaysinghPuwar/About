@@ -39,7 +39,7 @@ export function ChapterList({
       {groups.map((g, gi) => (
         <section key={`${g.part}-${gi}`} aria-label={g.part ?? 'Front matter'} className={cn(gi > 0 && 'mt-6')}>
           {g.part && (
-            <h3 className="mb-1.5 px-3 font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[hsl(var(--r-dim))]">
+            <h3 className="mb-1.5 px-3 text-[15px] font-semibold text-[hsl(var(--r-dim))]">
               {g.part}
             </h3>
           )}
@@ -63,7 +63,7 @@ export function ChapterList({
                     {current && (
                       <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[2px] rounded bg-[hsl(var(--r-accent))]" />
                     )}
-                    <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-[hsl(var(--r-dim))]">
+                    <span className="w-7 shrink-0 text-[12px] tabular-nums text-[hsl(var(--r-dim))]">
                       {ch.number ?? '·'}
                     </span>
                     <span
@@ -74,7 +74,7 @@ export function ChapterList({
                     >
                       {ch.title}
                     </span>
-                    <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums text-[hsl(var(--r-dim))]">
+                    <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums text-[hsl(var(--r-dim))]">
                       {read ? (
                         <Check className="h-3.5 w-3.5 text-[hsl(var(--r-accent))]" aria-label="Read" />
                       ) : mark && mark.p > 0.02 ? (

@@ -1,7 +1,6 @@
 import { PageHead } from '@/components/PageHead';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { BookCover } from '@/components/books/BookCover';
 import { ChapterList } from '@/components/books/ChapterList';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,11 +42,11 @@ export default function BookDetail() {
   const parts = new Set(book.chapters.map(c => c.part).filter(p => p && p !== 'Appendices')).size;
 
   const facts = [
-    { label: 'Chapters', value: String(book.chapters.length) },
-    ...(parts ? [{ label: 'Parts', value: String(parts) }] : []),
-    { label: 'Words', value: book.words.toLocaleString('en-US') },
-    ...(published ? [{ label: 'Published', value: published }] : []),
-  ];
+    `${book.chapters.length} chapters`,
+    parts ? `${parts} parts` : null,
+    `${book.words.toLocaleString('en-US')} words`,
+    published,
+  ].filter(Boolean).join(' · ');
 
   return (
     <div className="min-h-[100dvh]">
@@ -58,15 +57,15 @@ export default function BookDetail() {
         type="book"
       />
 
-      <div className="page-gutter container mx-auto max-w-[1180px] pb-24 pt-24 sm:pt-28">
+      <div className="page-gutter mx-auto max-w-[1600px] pb-24 pt-24 sm:pt-28">
         <Link
           to="/books"
           className="-ml-2 inline-flex h-11 items-center gap-1 rounded-md px-2 text-[14px] text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Library
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Books
         </Link>
 
-        <div className="mt-6 grid gap-10 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:gap-12 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
+        <div className="mt-6 grid gap-10 md:grid-cols-[minmax(0,30%)_minmax(0,1fr)] md:gap-[5vw]">
           <div className="mx-auto w-[min(60vw,260px)] md:mx-0 md:w-full">
             <div className="md:sticky md:top-24">
               <BookCover book={book} eager />
@@ -74,31 +73,18 @@ export default function BookDetail() {
           </div>
 
           <div className="min-w-0">
-            {book.subjects.length > 0 && (
-              <p className="meta-label">{book.subjects.slice(0, 4).join(' · ')}</p>
-            )}
-            <h1 className="section-title mt-3">{book.title}</h1>
+            <h1 className="section-title">{book.title}</h1>
             {book.subtitle && (
-              <p className="mt-3 text-[17px] leading-snug text-muted-foreground">{book.subtitle}</p>
+              <p className="mt-3 text-[19px] font-medium leading-snug">{book.subtitle}</p>
             )}
             {book.description && (
               // Allowed to break inside a word. Two of the descriptions end
               // on a full commit hash, forty characters with nowhere to
               // break, which ran past the edge of a phone screen.
-              <p className="mt-5 max-w-[62ch] text-[15.5px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{book.description}</p>
+              <p className="mt-5 max-w-[62ch] text-[17px] leading-[1.55] text-muted-foreground [overflow-wrap:anywhere]">{book.description}</p>
             )}
 
-            {/* Four across only where the column can hold four. `sm` was the
-                wrong test: beside the cover at tablet width this column is
-                about 400px, and a date in a quarter of that took three lines. */}
-            <dl className={cn('mt-7 grid gap-px overflow-hidden rounded-lg border border-border bg-border', facts.length === 3 ? 'grid-cols-[repeat(3,auto)]' : 'grid-cols-2 lg:grid-cols-4')}>
-              {facts.map(f => (
-                <div key={f.label} className="bg-background px-3 py-3 sm:px-4">
-                  <dt className="meta-label">{f.label}</dt>
-                  <dd className="mt-1 whitespace-nowrap text-[14.5px] font-medium tabular-nums text-foreground">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <p className="mt-5 text-[15.5px] text-muted-foreground">{facts}</p>
 
             {progress && current && (
               <div className="mt-7">
@@ -106,7 +92,7 @@ export default function BookDetail() {
                   <span className="truncate text-muted-foreground">
                     {progress.finishedAt ? 'Finished' : `${chapterLabel(current)}${current.number ? ` · ${current.title}` : ''}`}
                   </span>
-                  <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-dim">
+                  <span className="shrink-0 text-[14px] tabular-nums text-muted-dim">
                     {formatPercent(progress.percent)} · {readCount}/{book.chapters.length} chapters · {timeAgo(progress.updatedAt)}
                   </span>
                 </div>
@@ -119,7 +105,7 @@ export default function BookDetail() {
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 to={go(target)}
-                className="gradient-btn inline-flex h-11 items-center rounded-md px-6 text-[15px]"
+                className="btn-solid inline-flex h-11 items-center rounded-md px-6 text-[15px]"
               >
                 {!user ? 'Sign in to read' : progress ? 'Continue reading' : 'Start reading'}
               </Link>
@@ -173,10 +159,9 @@ export function BookNotFound() {
   return (
     <div className="page-gutter container mx-auto flex min-h-[100dvh] max-w-[640px] flex-col items-start justify-center pt-24">
       <PageHead title="Book not found" />
-      <p className="section-heading">Library</p>
-      <h1 className="section-title mt-3">That book is not on the shelf.</h1>
+      <h1 className="section-title">That book is not on the shelf.</h1>
       <p className="mt-4 text-muted-foreground">The link may be old, or the book may have been renamed.</p>
-      <Link to="/books" className="gradient-btn mt-7 inline-flex h-11 items-center rounded-md px-6 text-[15px]">
+      <Link to="/books" className="btn-solid mt-7 inline-flex h-11 items-center rounded-md px-6 text-[15px]">
         See all books
       </Link>
     </div>

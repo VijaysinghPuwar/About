@@ -2,14 +2,48 @@ import projectsData from '@/data/projects.json';
 
 export type PortfolioProject = (typeof projectsData)[number];
 
-/**
- * Every project the site shows. `src/data/projects.json` is the only source.
- *
- * The home page and the command palette used to fetch a `projects` table from
- * the database on every visit and merge it in. The table holds eight seed rows
- * from January that the JSON had long since replaced, so the request, its CORS
- * preflight and the 53 kB client library that made them bought nothing: each
- * row was discarded as soon as it arrived. A portfolio's project list changes
- * when the repository does, and a build is the right time to read it.
- */
+/** Every project the site shows. `src/data/projects.json` is the only source. */
 export const PROJECTS: PortfolioProject[] = projectsData;
+
+export const getProject = (id: string | undefined) => PROJECTS.find(p => p.id === id);
+
+/** "Recap Verse" and "Manga Panels to Narrated Video", from the one title. */
+export function splitTitle(title: string): { name: string; about: string } {
+  const at = title.indexOf(': ');
+  return at < 0 ? { name: title, about: '' } : { name: title.slice(0, at), about: title.slice(at + 2) };
+}
+
+/**
+ * The four projects the résumé names, in its order, and what the home page
+ * says about each. Every figure is in the project's own `keyResults`.
+ */
+export const FEATURED_ORDER = ['recap-verse', 'r2dock', 'breachscope', 'trustkart'];
+
+export const FEATURED: { id: string; line: string; fact: string }[] = [
+  { id: 'recap-verse', line: 'Turns manga chapters into narrated videos. I built it and run it alone.', fact: 'More than 2,000 tests run on every pull request.' },
+  { id: 'r2dock', line: 'A desktop app for Cloudflare R2. Uploads resume after a crash.', fact: 'About 630 tests run on Windows, macOS and Linux.' },
+  { id: 'breachscope', line: 'A live map of threat reports from six public feeds.', fact: 'Served 20,000 requests in a local load test, with no errors.' },
+  { id: 'trustkart', line: 'A full store with a virtual wallet.', fact: 'In a local test, 12 shoppers raced for the last 3 units. 3 sold, 9 were refused.' },
+];
+
+export interface Visual { src: string; w: number; h: number; alt: string }
+
+/**
+ * A real picture of the project, where there is one worth looking at. A
+ * project without an entry here has no picture on its page: nothing generic
+ * stands in for it.
+ */
+export const VISUALS: Record<string, Visual> = {
+  'recap-verse': { src: '/projects/recap-verse.webp', w: 1440, h: 854, alt: 'The Recap Verse home page: “Turn a manga chapter into a narrated recap video”, beside a sample video.' },
+  r2dock: { src: '/projects/r2dock.webp', w: 1440, h: 854, alt: 'R2Dock showing a bucket of files, the details of one of them, and an upload in progress.' },
+  breachscope: { src: '/projects/breachscope.webp', w: 1440, h: 854, alt: 'The BreachScope globe with reported addresses marked across Europe, Africa and Asia.' },
+  trustkart: { src: '/projects/trustkart.webp', w: 1440, h: 854, alt: 'The TrustKart store front with a wallet balance, search and product categories.' },
+  spoonstill: { src: '/videos/spoonstill-explained.webp', w: 1280, h: 720, alt: 'Title card of the Spoonstill walkthrough video.' },
+  'ospf-multi-area-lab': { src: '/projects/ospf-multi-area-lab.webp', w: 1600, h: 934, alt: 'The lab’s eight routers in a backbone area and three others, with an ISP and a partner network.' },
+  'enterprise-datacenter-network-lab': { src: '/projects/enterprise-datacenter-network-lab.webp', w: 1568, h: 722, alt: 'The Packet Tracer topology: two providers, an edge router, a firewall, two core switches and two racks.' },
+  'http-hardening-nmap-nse': { src: '/projects/http-hardening-nmap-nse.webp', w: 1100, h: 820, alt: 'An HTML report from the tool, with findings by severity for one target.' },
+  'automating-infosec': { src: '/projects/automating-infosec.webp', w: 1600, h: 368, alt: 'A table of detections on synthetic events, each with its MITRE ATT&CK technique.' },
+  'toc-extractor': { src: '/projects/toc-extractor.webp', w: 1280, h: 820, alt: 'The TOC Extractor window after saving five chapters of a sample book.' },
+  'rapid-pvst-campus-lab': { src: '/projects/rapid-pvst-campus-lab.webp', w: 767, h: 609, alt: 'The campus topology in Packet Tracer, with a rogue switch on a blocked port.' },
+  'cs601c-computational-statistics': { src: '/projects/cs601c-computational-statistics.webp', w: 1440, h: 900, alt: 'The published report, open at its executive summary.' },
+};

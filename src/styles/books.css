@@ -1,17 +1,10 @@
 /*
-  /books: the shelf, the book page and the reader.
+  /books: the shelf, the book page and the reader. Loaded only by those routes.
 
-  Loaded only by the lazily imported book routes, so none of this ships with
-  the home page.
-
-  The shelf and book page use the site tokens untouched. The reader has three
-  page themes, after Apple Books: Site (the portfolio's own near-black with its
-  accent), Plain (white) and Paper (warm off-white). Each defines the same small
-  set of --r-* variables and nothing below reads a raw colour, so the prose,
-  the code, the tables and the reader chrome all follow the page.
-
-  On the light pages the accent drops to --primary-dim: the full-strength green
-  and red are tuned for a near-black ground and fall under 4.5:1 on white.
+  The reader has four pages: Gray (the site's own floor), Plain (white), Paper
+  (warm off-white) and Night. Each defines the same small set of --r-* variables
+  and nothing below reads a raw colour, so prose, code, tables and the reader's
+  own bars all follow the page.
 */
 
 /* `.book-tokens` gives the site-page variables without painting a
@@ -19,8 +12,8 @@
 .reader,
 .book-tokens {
   --r-bg: hsl(var(--background));
-  --r-fg: 240 8% 88%;
-  --r-strong: 240 8% 96%;
+  --r-fg: 204 10% 15%;
+  --r-strong: 204 14% 8%;
   --r-muted: var(--muted-foreground);
   --r-dim: var(--muted-foreground-dim);
   --r-border: var(--border);
@@ -29,13 +22,13 @@
   --r-accent: var(--primary);
   --r-accent-ink: var(--primary-foreground);
   --r-warning: var(--warning);
-  --r-scrim: 0 0% 0% / 0.6;
+  --r-scrim: 204 12% 10% / 0.4;
 }
 
 .reader {
   background: var(--r-bg);
   color: hsl(var(--r-fg));
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .reader[data-page='plain'] {
@@ -68,6 +61,22 @@
   --r-warning: 30 80% 34%;
   --r-scrim: 30 20% 10% / 0.35;
   color-scheme: light;
+}
+
+.reader[data-page='night'] {
+  --r-bg: #121416;
+  --r-fg: 210 8% 84%;
+  --r-strong: 210 10% 95%;
+  --r-muted: 210 6% 66%;
+  --r-dim: 210 5% 57%;
+  --r-border: 210 7% 18%;
+  --r-border-strong: 210 7% 28%;
+  --r-surface: 210 9% 11%;
+  --r-accent: 18 100% 64%;
+  --r-accent-ink: 204 20% 7%;
+  --r-warning: 38 80% 60%;
+  --r-scrim: 0 0% 0% / 0.6;
+  color-scheme: dark;
 }
 
 .reader ::selection {
@@ -107,7 +116,7 @@
   --prose-size: 17.5px;
   font-size: var(--prose-size);
   line-height: 1.72;
-  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   overflow-wrap: break-word;
   /* No automatic hyphenation: on ragged-right text it buys little, and it
      split identifiers like _largest_fit-ting_boundary into something that
@@ -164,7 +173,7 @@
 .book-prose h2,
 .book-prose h3,
 .book-prose h4 {
-  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   color: hsl(var(--r-strong));
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -198,7 +207,7 @@
 
 /* "5.2" before a heading: mono, dim, a coordinate rather than a word. */
 .book-prose .header-section-number {
-  font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-weight: 500;
   font-size: 0.7em;
   letter-spacing: 0;
@@ -256,7 +265,7 @@
 
 /* Code. One accent for keywords, everything else is weight and tone. */
 .book-prose code {
-  font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.84em;
   word-break: break-word;
 }
@@ -331,16 +340,13 @@
   border-collapse: collapse;
   font-size: 0.86em;
   line-height: 1.5;
-  font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
 }
 
 .book-prose th {
   text-align: left;
-  font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.82em;
+  font-weight: 600;
   color: hsl(var(--r-dim));
   background: hsl(var(--r-surface));
   border-bottom: 1px solid hsl(var(--r-border));
@@ -405,11 +411,8 @@
 
 .book-prose .callout > p:first-child > strong:first-child {
   display: block;
-  font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.88em;
+  font-weight: 700;
   color: hsl(var(--r-accent));
   margin-bottom: 4px;
 }

@@ -1,65 +1,26 @@
-import { useCallback } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogoIcon } from '@/components/LogoIcon';
+import { Link, useLocation } from 'react-router-dom';
+import { GITHUB_URL, LINKEDIN_URL, NAME } from '@/lib/profile';
 import { isReaderPath } from '@/lib/routes';
+import { setReducedMotion, useReducedMotion } from '@/lib/motion';
 
-const navLinks = [
-  { label: 'Work', id: 'projects' },
-  { label: 'Journey', id: 'experience' },
-  { label: 'Capabilities', id: 'skills' },
-  { label: 'Contact', id: 'contact' },
-];
-
-/**
- * A rule, a mark, a year, four links. The previous footer carried a fading
- * gradient hairline, a duplicate set of social icons already present in the
- * contact section directly above it, and a ⌘K hint styled with hardcoded cyan
- * hex values that ignored the theme.
- */
+/** Who, where else, and the one setting the site has. */
 export function Footer() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const scrollTo = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 72;
-      window.scrollTo({ top, behavior: 'smooth' });
-    } else {
-      // Off the home page the sections are not in the document; go there first.
-      navigate(`/#${id}`);
-    }
-  }, [navigate]);
-
+  const still = useReducedMotion();
   if (isReaderPath(pathname)) return null;
-
-  /* Each link is its own 40px row of the wrap.
-
-     They used to be bare 22px text with the `.tap-44` helper growing an
-     invisible 44px hit area around each. On a phone the six links wrap onto
-     two lines 22px apart, so the hit areas of the second line covered the
-     lower half of the first and, painting later, won: a tap on "Work" opened
-     Books, and "Journey" opened Videos. A link that is as tall as its target
-     cannot be overlapped by the one beneath it. */
-  const link = 'inline-flex h-10 items-center text-muted-foreground transition-colors hover:text-primary';
-
+  const link = 'inline-flex h-11 items-center hover:underline hover:underline-offset-4';
   return (
-    <footer className="relative z-[1] border-t border-border">
-      <div className="page-gutter container mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-2 py-4">
-        <LogoIcon size={22} />
-        <span className="font-mono text-[11.5px] text-muted-dim">
-          © {new Date().getFullYear()} Vijaysingh Puwar
-        </span>
-
-        <nav aria-label="Footer" className="flex w-full flex-wrap gap-x-[18px] text-[13.5px] sm:ml-auto sm:w-auto">
-          {navLinks.map(l => (
-            <button key={l.id} type="button" onClick={() => scrollTo(l.id)} className={link}>
-              {l.label}
-            </button>
-          ))}
-          <Link to="/books" className={link}>Books</Link>
-          <Link to="/videos" className={link}>Videos</Link>
-          <Link to="/resume" className={link}>Résumé</Link>
-        </nav>
+    <footer className="relative z-[3] border-t border-border-strong bg-background">
+      <div className="page-gutter mx-auto flex max-w-[1600px] flex-col gap-x-8 py-4 text-[15px] sm:flex-row sm:items-center">
+        <span className="py-2 text-muted-foreground sm:mr-auto">© {new Date().getFullYear()} {NAME}</span>
+        <div className="flex flex-wrap gap-x-6">
+          <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className={link}>LinkedIn</a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={link}>GitHub</a>
+          <Link to="/environment" className={link}>How an alert is handled</Link>
+          <button type="button" aria-pressed={still} onClick={() => setReducedMotion(!still)} className={link}>
+            {still ? 'Turn animation on' : 'Turn animation off'}
+          </button>
+        </div>
       </div>
     </footer>
   );

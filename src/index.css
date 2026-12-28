@@ -1,88 +1,69 @@
-/* Google Fonts are loaded via <link> in index.html so the request starts
-   before the CSS bundle finishes, instead of chaining behind an @import. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
-  One accent, one surface ramp, no gradients.
+  Archivo, one variable file (weight 400 to 800, width 100 to 125), cut to
+  Latin and served from here, so no visitor's browser talks to a font host.
+  Licence beside the file.
+*/
+@font-face {
+  font-family: 'Archivo Variable';
+  src: url('./assets/fonts/archivo.woff2') format('woff2-variations');
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
 
-  The palette is deliberately flat: a neutral near-black ramp for every surface
-  and border, and a single solid accent that carries state. The theme switch
-  swaps only that accent (green for defensive work, red for offensive), so the
-  change reads as a deliberate mode, not a reskin. Nothing here glows, blurs, or
-  fades into a second hue; depth comes from the border ramp instead.
+/*
+  The page is the lab's floor: pale concrete, with the equipment standing on it.
+
+  Orange (`--signal`) means live traffic or a fault, in the drawing and out of
+  it, and is only ever a fill or a mark: it is too light to read as text here.
+  `--primary` is the same hue taken down until it can be.
 */
 @layer base {
-  :root, .theme-security, .theme-default, .theme-blue {
-    /* surfaces */
-    --background: 240 11% 4%;
-    --foreground: 240 8% 95%;
+  :root {
+    --background: 195 6% 88%;
+    --foreground: 204 12% 10%;
 
-    --card: 240 7% 6%;
-    --card-foreground: 240 8% 95%;
-    --card-elevated: 240 7% 8%;
+    --card: 195 9% 93%;
+    --card-foreground: 204 12% 10%;
+    --card-elevated: 195 12% 96%;
+    --popover: 195 14% 97%;
+    --popover-foreground: 204 12% 10%;
 
-    --popover: 240 7% 6%;
-    --popover-foreground: 240 8% 95%;
+    --signal: 16 100% 56%;
+    --signal-ink: 204 20% 7%;
+    --primary: 16 100% 32%;
+    --primary-foreground: 0 0% 100%;
+    --primary-dim: 16 100% 32%;
 
-    /* accent: defensive (green) */
-    --primary: 146 46% 45%;
-    --primary-foreground: 240 11% 4%;
-    --primary-glow: 148 50% 29%;
-    --primary-dim: 148 50% 29%;
-    --primary-bg: 155 38% 6%;
+    --secondary: 195 6% 82%;
+    --secondary-foreground: 204 12% 10%;
+    --muted: 195 6% 83%;
+    --muted-foreground: 204 7% 28%;
+    --muted-foreground-dim: 204 6% 34%;
+    --accent: 195 6% 83%;
+    --accent-foreground: 204 12% 10%;
 
-    /* The design has exactly one accent. `secondary` stays bound to it so any
-       component still asking for a second hue renders the same solid colour
-       instead of reintroducing a gradient. */
-    --secondary: 146 46% 45%;
-    --secondary-foreground: 240 11% 4%;
-    --secondary-glow: 148 50% 29%;
+    --destructive: 356 75% 38%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 158 55% 24%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 90% 30%;
+    --warning-foreground: 0 0% 100%;
 
-    /* text ramp */
-    --muted: 240 7% 8%;
-    --muted-foreground: 240 5% 65%;
-    --muted-foreground-dim: 240 4% 53%;
+    --border: 198 5% 76%;
+    --border-strong: 200 5% 56%;
+    --input: 200 5% 56%;
+    --ring: 204 12% 10%;
 
-    --accent: 240 7% 8%;
-    --accent-foreground: 240 8% 95%;
+    /* The cables, by what they join. Used for the experience run too. */
+    --cable-work: 225 71% 49%;
+    --cable-study: 42 80% 45%;
 
-    --destructive: 358 75% 59%;
-    --destructive-foreground: 240 8% 95%;
-    --success: 146 46% 45%;
-    --success-foreground: 240 11% 4%;
-    --warning: 38 80% 52%;
-    --warning-foreground: 240 11% 4%;
-
-    --border: 240 6% 12%;
-    --border-strong: 240 8% 18%;
-    --input: 240 6% 12%;
-    --ring: 146 46% 45%;
-
-    --radius: 0.625rem;
-
-    --grid-color: 240 6% 8%;
-  }
-
-  /* Offensive mode. Only the accent moves. The surface ramp is identical, so
-     the switch is legible as a change of stance rather than a change of site. */
-  .theme-pentest {
-    --primary: 358 75% 59%;
-    --primary-foreground: 240 11% 4%;
-    --primary-glow: 358 59% 35%;
-    --primary-dim: 358 59% 35%;
-    --primary-bg: 355 39% 7%;
-
-    --secondary: 358 75% 59%;
-    --secondary-foreground: 240 11% 4%;
-    --secondary-glow: 358 59% 35%;
-
-    --success: 358 75% 59%;
-    --success-foreground: 240 11% 4%;
-    --warning: 15 75% 55%;
-
-    --ring: 358 75% 59%;
+    --radius: 0.5rem;
   }
 }
 
@@ -90,71 +71,35 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 4.5rem;
   overflow-x: hidden;
-
-  /* Windows Chrome draws classic scrollbars that occupy layout width; macOS
-     draws overlay scrollbars that occupy none. Reserving the gutter on both
-     keeps the 1180px column in the same place on either platform, and stops
-     the page jumping sideways when a dialog sets `body { overflow: hidden }`. */
+  /* Windows draws scrollbars that take up width. Reserving it keeps the page
+     still when a dialog locks scrolling. */
   scrollbar-gutter: stable;
-
-  /* Chrome on Android inflates text in portrait without this. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
-/* `clip`, not `hidden`.
-
-   The root already hides sideways overflow. Repeating `hidden` here turned
-   <body> into a scroll container of its own (its other axis computes to
-   `auto`), one that never scrolls because the root does. Two things broke on
-   that, silently: every `position: sticky` on the site stuck to a box that
-   does not move, so the chapter list beside a video and the cover beside a
-   book scrolled away with the page; and locking <body> to hold the page
-   behind a dialog locked nothing (see src/lib/scroll-lock.ts). `clip` cuts the
-   overflow without making a scroller. The first line is for a browser too old
-   to know `clip`, which keeps what it had. */
+/* `clip`, not `hidden`: `hidden` makes <body> a scroll container that never
+   scrolls, which kills every `position: sticky` on the site. */
 body {
   overflow-x: hidden;
   overflow-x: clip;
 }
 
-/* Hover and focus feedback, for every control on the site.
-
-   This rule is unlayered, and unlayered declarations beat anything in a
-   Tailwind layer, so it is the one place these durations are set: a
-   `duration-200` on a link or a button does nothing. That is why `transform`
-   and `opacity` are in the list. A control that wants to move or fade on hover
-   cannot add its own transition; this shorthand replaces it every time.
-
-   It ran at 250ms for colour and 300ms for movement, on the theory that it was
-   the theme cross-fade. It never was: the theme swap happens behind the
-   shutter with transitions switched off (`data-theme-sweep`, below). What it
-   actually timed was every hover on the site, and a quarter of a second is
-   long enough that the highlight is still arriving as the pointer leaves.
-   120ms reads as a response. */
-a, button, input, .panel, .glass-card, .gradient-btn, .section-heading {
+/* Hover and focus timing for every control, set once. Unlayered, so it beats a
+   Tailwind `duration-*` on the element: change it here. */
+a, button, input, select, summary {
   transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease,
     opacity 0.12s ease, transform 0.16s ease;
 }
 
-svg [stroke], svg [fill] {
-  transition: stroke 0.12s ease, fill 0.12s ease;
-}
-
-/* Keyboard focus, visible on every interactive element.
-
-   No border-radius here. It used to set 3px, which the browser applied to the
-   element itself rather than to the ring: every control changed shape the
-   moment it took focus. 8px buttons squared off, the round avatar became a
-   near-square. The outline already traces the element's own radius. */
 *:focus-visible {
-  outline: 2px solid hsl(var(--primary));
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 3px;
 }
 
 ::selection {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: hsl(var(--signal));
+  color: hsl(var(--signal-ink));
 }
 
 @layer base {
@@ -164,17 +109,17 @@ svg [stroke], svg [fill] {
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
     font-size: 16px;
-    line-height: 1.6;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    font-weight: 600;
-    letter-spacing: -0.022em;
+  h1, h2, h3, h4 {
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
   input, button, textarea, select {
@@ -182,482 +127,178 @@ svg [stroke], svg [fill] {
     letter-spacing: inherit;
   }
 
-  code, pre, .font-mono {
-    font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  code, pre {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--border-strong));
-    border-radius: 4px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground-dim));
+    border: 2px solid hsl(var(--background));
+    border-radius: 5px;
   }
 }
 
 @layer components {
-  /* Section eyebrow: mono, dim, spaced. No gradient fill. */
-  .section-heading {
-    @apply text-[11px] uppercase;
-    font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-    letter-spacing: 0.22em;
-    color: hsl(var(--muted-foreground-dim));
+  /* The two display sizes. Archivo's wide cut, which is what makes a heading
+     here look like this site and not like the text under it. */
+  .display {
+    font-stretch: 125%;
+    font-weight: 750;
+    font-size: clamp(2.5rem, 6.1vw, 5.75rem);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
   }
 
   .section-title {
-    @apply text-[27px] font-semibold text-foreground sm:text-[32px] lg:text-[38px];
-    line-height: 1.12;
-    letter-spacing: -0.026em;
+    font-stretch: 118%;
+    font-weight: 720;
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.028em;
   }
 
-  /* Metadata label used inside cards and definition rows. */
+  /* A plain subheading: sentence case, the size of the text it heads. */
+  .section-heading {
+    @apply text-[17px] font-semibold text-foreground;
+    letter-spacing: -0.005em;
+  }
+
   .meta-label {
-    font-family: 'IBM Plex Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    @apply text-[13.5px];
     color: hsl(var(--muted-foreground-dim));
   }
 
-  /* Formerly a translucent blur panel. Now a solid surface with a hairline
-     border, the same object everywhere, so cards stack without haze. */
-  .glass-card,
   .panel {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
   }
 
-  .panel-hover {
-    transition: border-color 0.16s ease;
-  }
-
-  .panel-hover:hover {
-    border-color: hsl(var(--border-strong));
-  }
-
-  /* Kept as names so existing call sites resolve, but all three now render one
-     solid colour. */
-  .gradient-text {
-    color: hsl(var(--primary));
-    -webkit-text-fill-color: currentColor;
-  }
-
-  .gradient-border {
-    background: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
-  }
-
-  .gradient-btn {
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
+  .btn-solid {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
     font-weight: 600;
-  }
-
-  .gradient-btn:hover {
-    background: hsl(var(--primary));
-    opacity: 0.88;
-  }
-
-  /* Certification name: an accent wipe rather than a colour swap.
-
-     The fill is a two-stop gradient laid over twice the width of the text and
-     clipped to the glyphs. At rest the second half is in view, so the name is
-     dim; on hover the background slides back to its origin and the accent half
-     sweeps in from the left. Nothing is redrawn, so the wipe costs one
-     compositor property and cannot reflow the row.
-
-     `color` is set first and only then made transparent: a browser without
-     `background-clip: text` ignores the transparency rule and keeps a readable
-     name rather than an invisible one. */
-  .cert-wipe {
-    color: hsl(var(--muted-foreground));
-    background-image: linear-gradient(
-      90deg,
-      hsl(var(--primary)) 0 50%,
-      hsl(var(--muted-foreground)) 50% 100%
-    );
-    background-size: 200% 100%;
-    background-position: 100% 0;
-    background-repeat: no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    transition: background-position 0.35s cubic-bezier(0.22, 0.8, 0.28, 1);
-  }
-
-  .group:hover .cert-wipe,
-  .group:focus-visible .cert-wipe {
-    background-position: 0 0;
-  }
-
-  :root[data-motion="reduce"] .cert-wipe {
-    transition: none;
-  }
-
-  /* The rule grid drifts.
-
-     One 60px cell diagonally over two minutes, which is about half a pixel a
-     second: too slow to catch the eye, fast enough that the page is never
-     quite still. Because the travel is exactly one cell the loop closes on
-     itself with no jump.
-
-     It moves the layer with `transform`, never `background-position`. The
-     background-position version could not be composited and repainted the
-     whole masked viewport every frame, which on an integrated GPU was the
-     largest single cost of the idle page. See CyberGrid.tsx.
-
-     The grid's opacity is untouched. It should stay at the edge of visible. */
-  @keyframes rule-grid-drift {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(60px, 60px, 0);
-    }
-  }
-
-  /* Stepped, not linear: 60 one-pixel steps, one every two seconds. At half a
-     pixel a second a linear drift asked for a new frame sixty times a second
-     to move a hairline nobody can see move; stepped, the compositor does one
-     cheap update every two seconds and the drift reads exactly the same. */
-  .rule-grid-drift {
-    animation: rule-grid-drift 120s steps(60, end) infinite;
-    will-change: transform;
-  }
-
-  :root[data-motion="reduce"] .rule-grid-drift {
-    animation: none;
-  }
-
-  /* Section entrance. See SectionReveal.tsx.
-
-     The revealed state is `transform: none`, never a zero translate: any
-     transform makes the section the containing block for `position: fixed`
-     descendants, and the project detail modal is one. No `will-change` for
-     the same reason. */
-  .section-reveal {
-    opacity: 0;
-    transform: translateY(12px);
-    transition:
-      opacity 0.4s ease-out,
-      transform 0.4s ease-out;
-  }
-
-  @media (min-width: 768px) {
-    .section-reveal {
-      transform: translateY(20px);
-    }
-  }
-
-  .section-reveal[data-revealed] {
-    opacity: 1;
-    transform: none;
-  }
-
-  @keyframes section-rule-draw {
-    0% {
-      transform: scaleX(0);
-      opacity: 1;
-    }
-    55% {
-      transform: scaleX(1);
-      opacity: 1;
-    }
-    100% {
-      transform: scaleX(1);
-      opacity: 0;
-    }
-  }
-
-  .section-rule-draw {
-    animation: section-rule-draw 1.1s ease-out both;
-  }
-
-  :root[data-motion="reduce"] .section-reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  /* Loops scrolled out of view stop. Set by `usePauseOffscreen`. */
-  [data-offscreen],
-  [data-offscreen] *,
-  [data-offscreen] *::before,
-  [data-offscreen] *::after {
-    animation-play-state: paused !important;
-  }
-
-  /* Disclosure content, fading up as it mounts. */
-  @keyframes disclose {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .animate-disclose {
-    animation: disclose 0.45s cubic-bezier(0.22, 0.8, 0.28, 1) both;
-  }
-
-  :root[data-motion="reduce"] .animate-disclose {
-    animation: none;
-  }
-
-  /* The live line breathes.
-
-     A dot beside the text was a second object saying what the text already
-     says. The value itself now drifts toward the accent and back on a slow
-     cycle, which reads as a state that is still true rather than a decoration
-     sitting next to one.
-
-     This is the only glow on the site and it is deliberate: the halo is at 30%
-     of the accent and never leaves the glyphs, so it registers as the line
-     brightening rather than as a light source. */
-  /* Painted once and faded, not recoloured. Looping `color` and `text-shadow`
-     repainted the line every frame, forever, which on a Windows laptop's
-     integrated GPU was a steady cost for a three-word effect. The accent copy
-     sits on its own layer (`data-text`, from SecurityDiagram.tsx) and only its
-     opacity moves, so the compositor does the work. `inline-block` makes the
-     copy wrap exactly where the line does. */
-  @keyframes live-glow {
-    0%,
-    100% {
-      opacity: 0;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  .live-glow {
-    position: relative;
-    display: inline-block;
-  }
-
-  .live-glow::after {
-    content: attr(data-text);
-    position: absolute;
-    inset: 0;
-    color: hsl(var(--primary));
-    text-shadow: 0 0 9px hsl(var(--primary) / 0.3);
-    opacity: 0;
-    pointer-events: none;
-    will-change: opacity;
-    animation: live-glow 3.2s ease-in-out infinite;
-  }
-
-  :root[data-motion="reduce"] .live-glow::after {
-    animation: none;
-    opacity: 1;
-    text-shadow: none;
-  }
-
-  /* Page gutter.
-
-     Every full-width band (nav, sections, footer) is centred on the same
-     1180px column and shares this inline padding, so the left edge of the
-     logo, of a section title and of the copyright line all agree. It grows
-     with the viewport rather than sitting at a fixed 20px, which on a wide
-     monitor left the column pinned to the very edge of its own container. */
-  .page-gutter {
-    padding-inline: clamp(20px, 3.6vw, 40px);
   }
 
   .btn-outline {
     border: 1px solid hsl(var(--border-strong));
     color: hsl(var(--foreground));
-    transition: border-color 0.16s ease, color 0.16s ease;
   }
 
-  .btn-outline:hover {
-    border-color: hsl(var(--primary));
-    color: hsl(var(--primary));
+  .btn-signal {
+    background: hsl(var(--signal));
+    color: hsl(var(--signal-ink));
+    font-weight: 700;
   }
+
+  @media (hover: hover) {
+    .btn-solid:hover { opacity: 0.86; }
+    .btn-outline:hover { border-color: hsl(var(--foreground)); background: hsl(var(--card)); }
+    .btn-signal:hover { transform: translateY(-1px); }
+  }
+
+  .btn-signal:active, .btn-solid:active, .btn-outline:active { transform: translateY(1px); }
+
+  .link {
+    text-decoration-line: underline;
+    text-decoration-color: hsl(var(--border-strong));
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.24em;
+  }
+
+  @media (hover: hover) {
+    .link:hover { text-decoration-color: hsl(var(--signal)); text-decoration-thickness: 2px; }
+  }
+
+  /* Every full-width band shares this column and this padding. */
+  .page-gutter {
+    --gutter: clamp(20px, 3.4vw, 56px);
+    padding-inline: var(--gutter);
+  }
+
+  /* Printed label tape, as on a patch panel. */
+  .tape {
+    @apply inline-flex items-center rounded-[3px] px-2.5 py-1 text-[14px] font-semibold;
+    background: hsl(0 0% 99%);
+    box-shadow: 0 1px 0 hsl(var(--border-strong));
+  }
+
+  /* Loops scrolled out of view stop. Set by `usePauseOffscreen`. */
+  [data-offscreen],
+  [data-offscreen] * { animation-play-state: paused !important; }
+
+  @keyframes disclose {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .animate-disclose { animation: disclose 0.22s ease-out both; }
 }
 
-/*
-  Theme switch shutter. See `src/lib/theme-transition.ts` for the geometry and
-  the timings that hang off it.
+/* ── The lab ── */
 
-  Each plate crosses in over the first 12% of its run, holds the viewport closed
-  until 88%, then crosses out the far side. Because plate n starts n * 40ms
-  late, the window where *every* plate is down is shorter than any one plate's
-  hold. That sealed window is what the class swap hides inside, and it is sized
-  around the label, not the other way round: the mode name resolves, sits still
-  long enough to be read, and only then do the plates continue.
-
-  `data-theme-sweep` kills the 250ms colour cross-fades for the duration, so the
-  new palette is fully settled (not mid-fade) when the plates lift.
-*/
-@keyframes theme-plate-down {
-  0% { transform: translate3d(0, -101%, 0); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
-  12%, 88% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(.8, 0, .3, 1); }
-  100% { transform: translate3d(0, 101%, 0); }
+/* What it covers when it is the whole screen. The canvas is fixed and the page
+   scrolls over it; a section that has text to read paints its own floor. */
+.lab-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
 
-@keyframes theme-plate-up {
-  0% { transform: translate3d(0, 101%, 0); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
-  12%, 88% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(.8, 0, .3, 1); }
-  100% { transform: translate3d(0, -101%, 0); }
+.lab-canvas[data-ready] { opacity: 1; }
+
+.lab-tags {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-/* Up by the time the last plate seats, down before the first one clears. */
-@keyframes theme-plate-label {
-  0%, 18% { opacity: 0; }
-  26%, 85% { opacity: 1; }
-  88%, 100% { opacity: 0; }
-}
-
-@keyframes theme-plate-seam {
-  0%, 20% { transform: scaleX(0); }
-  30%, 85% { transform: scaleX(1); }
-  88%, 100% { transform: scaleX(0); }
-}
-
-html[data-theme-sweep] * {
-  transition-duration: 0ms !important;
-  transition-delay: 0ms !important;
-}
-
-/*
-  Hero schematic (see `components/SecurityDiagram.tsx`).
-
-  The traced chain draws leg by leg in the order its steps are numbered, then
-  each step label resolves as its leg lands, a small overshoot on the way in so
-  the label reads as arriving at the node rather than fading up over it. Both
-  are one-shot, `forwards`, and only ever run on load or on a mode switch.
-
-  They were deleted once, in the commit that renamed the nodes, and nothing
-  failed loudly: a missing keyframe leaves the legs at `stroke-dashoffset: 1`
-  and every step label at `opacity: 0`, so the whole traced chain and its
-  numbering simply never appear. Do not remove them without removing the two
-  `animation` shorthands in the component that name them.
-*/
-@keyframes diagram-trace {
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes diagram-step-in {
-  0% { opacity: 0; transform: scale(0.82); }
-  62% { opacity: 1; transform: scale(1.07); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-/*
-  The terminal's sideways scroller. Command output is laid out in padded
-  columns, so on a phone it scrolls rather than wraps. The default bar was
-  a bright slab across the bottom of the output. Touch browsers overlay their
-  own and ignore this; it is for the narrow pointer case.
-*/
-.term-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--border-strong)) transparent;
-}
-
-.term-scroll::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
-}
-
-.term-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.term-scroll::-webkit-scrollbar-thumb {
-  background: hsl(var(--border-strong));
+.lab-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 8px;
   border-radius: 3px;
+  background: hsl(var(--signal));
+  color: hsl(var(--signal-ink));
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
 }
 
-/*
-  The terminal's screen is a size container. Its output is laid out against the
-  width of the card it is in, which on a phone is nothing like the viewport's,
-  so the two places that care how wide it is ask the screen and not the window.
-  Both the visible layer and the hidden copy that sizes it carry this class;
-  they have to wrap identically.
-*/
-.term-screen {
-  container-type: inline-size;
+.lab-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  font-size: 13.5px;
+  line-height: 1.35;
+  pointer-events: none;
 }
 
-/*
-  The screen's scroll edges. An edge with more transcript beyond it fades out
-  over its last 22px (one row); an edge at the end of the transcript is cut
-  clean. `TerminalHero` sets the two attributes as the screen scrolls.
-
-  A mask, so it is the text that thins and not a colour laid over it: there is
-  no second surface here and nothing tinted. It is static between scrolls, so
-  it costs one composited layer the size of the screen and no repaint.
-*/
-.term-screen[data-above],
-.term-screen[data-below] {
-  --edge-above: 0px;
-  --edge-below: 0px;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--edge-above),
-    #000 calc(100% - var(--edge-below)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--edge-above),
-    #000 calc(100% - var(--edge-below)),
-    transparent 100%
-  );
+/* The stage takes drags and taps; a vertical swipe still scrolls the page. */
+.lab-stage {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.term-screen[data-above] {
-  --edge-above: 22px;
-}
-
-.term-screen[data-below] {
-  --edge-below: 22px;
-}
-
-/* The dot between the role and the city, drawn only when they fit on a line. */
-.term-sep {
-  display: none;
-}
-
-@container (min-width: 22rem) {
-  .term-sep {
-    display: inline;
-  }
-}
-
-/* Terminal caret */
-@keyframes terminal-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-.animate-terminal-blink {
-  animation: terminal-blink 1.1s step-end infinite;
-}
-
-/* The pulsing "systems online" dot is gone. The class is retained only so any
-   stray call site renders a plain, honest dot. */
-.animate-cyber-pulse {
-  animation: none;
-}
-
-/* Reduced motion: every decorative animation stops, the layout does not change.
-   Keyed off the site's decision, not the raw media query: see src/lib/motion.ts. */
+/* Reduced motion follows the site's decision (src/lib/motion.ts), not the raw
+   media query. */
 :root[data-motion="reduce"] *,
 :root[data-motion="reduce"] *::before,
 :root[data-motion="reduce"] *::after {
@@ -666,31 +307,12 @@ html[data-theme-sweep] * {
   transition-duration: 0.01ms !important;
 }
 
-:root[data-motion="reduce"] {
-  scroll-behavior: auto;
-}
+:root[data-motion="reduce"] { scroll-behavior: auto; }
 
-/*
-  Touch targets.
-
-  Every control here is sized for a mouse: a 30px skill chip, a 32px close
-  button, an 18px social glyph. On a finger that is a miss waiting to happen.
-  WCAG 2.2 asks for 24px, Apple and Google both ask for 44px. Rather than
-  inflate the controls and lose the compact chip that the design is built on,
-  `.tap-44` grows only the *hit area*, with a centred pseudo-element that takes
-  no space in layout. Nothing moves; everything is tappable.
-
-  Scoped to a coarse pointer so the desktop geometry is untouched.
-
-  In a dense wrapped row (the skill chips run a 30px chip on a 37px pitch)
-  neighbouring hit areas do overlap, and a tap in the gutter resolves to
-  whichever chip paints last. That is still strictly better than the gutter
-  swallowing the tap outright, which is what it does today.
-*/
+/* Grows the hit area of a small control on a touch screen without moving
+   anything. */
 @media (pointer: coarse) {
-  .tap-44 {
-    position: relative;
-  }
+  .tap-44 { position: relative; }
 
   .tap-44::after {
     content: '';
@@ -704,14 +326,6 @@ html[data-theme-sweep] * {
     transform: translate(-50%, -50%);
   }
 
-  /* iOS Safari zooms the whole page in when a focused field is under 16px and
-     never zooms back out, which leaves the layout stranded mid-scale. The two
-     fields on the site (the terminal prompt and the project index filter)
-     both set 13-14px for the monospace look. Hold the rendered size at 16px on
-     touch; the zoom is a worse artefact than the slightly larger caret. */
-  input,
-  textarea,
-  select {
-    font-size: max(16px, 1em);
-  }
+  /* iOS zooms the page when a focused field is under 16px. */
+  input, textarea, select { font-size: max(16px, 1em); }
 }

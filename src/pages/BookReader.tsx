@@ -47,6 +47,7 @@ const PAGE_BG: Record<ReaderSettings['page'], string> = {
   site: '',
   plain: '#ffffff',
   paper: '#f6f0e3',
+  night: '#121416',
 };
 
 /** What a chapter view exposes to the shell's keyboard handler. */
@@ -487,7 +488,7 @@ function ChapterView({
           </Link>
           <div className="min-w-0 flex-1 px-1 text-center">
             <p className="truncate text-[13.5px] font-medium text-[hsl(var(--r-strong))]">{chapter.title}</p>
-            <p className="truncate font-mono text-[10.5px] tabular-nums text-[hsl(var(--r-dim))]">
+            <p className="truncate text-[13px] tabular-nums text-[hsl(var(--r-dim))]">
               {chapterLabel(chapter) === chapter.title ? '' : `${chapterLabel(chapter)} · `}
               {index + 1} of {book.chapters.length}
             </p>
@@ -555,7 +556,7 @@ function ChapterView({
               }}
             >
               {chapter.part && (
-                <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.18em] text-[hsl(var(--r-dim))]">{chapter.part}</p>
+                <p className="mb-5 text-[14px] text-[hsl(var(--r-dim))]">{chapter.part}</p>
               )}
               <article
                 className="book-prose"
@@ -596,7 +597,7 @@ function ChapterView({
       )}
 
       <footer className="reader-bar absolute inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid h-11 max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 font-mono text-[11px] tabular-nums text-[hsl(var(--r-dim))] sm:px-6">
+        <div className="mx-auto grid h-11 max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 text-[13px] tabular-nums text-[hsl(var(--r-dim))] sm:px-6">
           <span className="truncate">{chapter.number ? `Chapter ${chapter.number}` : ''}</span>
           <span className="text-center" aria-live="polite">{pageLabel}</span>
           <span className="truncate text-right">{percent !== null ? `${formatPercent(percent)} of book` : ''}</span>
@@ -614,14 +615,14 @@ function ChapterEnd({ book, next }: { book: Book; next: BookChapter | null }) {
           to={chapterUrl(book.slug, next.id)}
           className="group block rounded-lg border border-[hsl(var(--r-border-strong))] p-5 transition-colors hover:border-[hsl(var(--r-accent))]"
         >
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[hsl(var(--r-accent))]">
+          <span className="text-[14px] text-[hsl(var(--r-accent))]">
             {next.number ? `Next · Chapter ${next.number}` : 'Next'}
           </span>
           <span className="mt-2 block text-[19px] font-semibold leading-snug text-[hsl(var(--r-strong))]">{next.title}</span>
         </Link>
       ) : (
         <div className="rounded-lg border border-[hsl(var(--r-border-strong))] p-5">
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[hsl(var(--r-accent))]">The end</span>
+          <span className="text-[14px] text-[hsl(var(--r-accent))]">The end</span>
           <p className="mt-2 text-[19px] font-semibold leading-snug text-[hsl(var(--r-strong))]">You have finished {shortTitle(book)}.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to="/books" className="inline-flex h-11 items-center rounded-md bg-[hsl(var(--r-accent))] px-5 text-[14.5px] font-semibold text-[hsl(var(--r-accent-ink))]">

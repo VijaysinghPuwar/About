@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { LogoIcon } from '@/components/LogoIcon';
 import { PageHead } from '@/components/PageHead';
 import { Loader2, CheckCircle2, Mail } from 'lucide-react';
 import { z } from 'zod';
@@ -116,17 +115,16 @@ export default function Login() {
       <PageHead title="Sign in" />
 
       <div className="relative w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <div className="glass-card rounded-lg p-8 space-y-6">
+        <div className="space-y-7">
           {/* The site's own mark and a heading that says what the page is. It
               read SECURE ACCESS, letter-spaced in the accent colour, over a
               boxed pair of initials: a login screen dressed as a vault door,
               which told the visitor nothing about what they were signing in
               to or why. */}
-          <div className="space-y-4 text-center">
-            <LogoIcon size={40} className="justify-center" />
+          <div className="space-y-4">
             <div>
-              <h1 className="text-[26px] font-semibold tracking-[-0.022em] text-foreground">Sign in</h1>
-              <p className="mx-auto mt-2 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
+              <h1 className="display !text-[clamp(2.75rem,8vw,4rem)]">Sign in</h1>
+              <p className="mt-4 max-w-[38ch] text-[17px] leading-[1.5] text-muted-foreground">
                 {reading
                   ? 'The reader keeps your place and carries it between devices, which is what the account is for.'
                   : 'An account opens the book reader and keeps your place. Everything else on the site is open without one.'}
@@ -140,7 +138,7 @@ export default function Login() {
               onClick={handleGoogleSignIn}
               disabled={googleLoading || emailLoading}
               aria-label="Continue with Google"
-              className="w-full h-12 rounded-md font-medium text-base bg-foreground text-background hover:bg-foreground/90 transition-colors inline-flex items-center justify-center disabled:opacity-50"
+              className="w-full h-12 rounded-md font-medium text-base bg-[#fff] text-[#1f1f1f] border border-border-strong hover:border-foreground transition-colors inline-flex items-center justify-center disabled:opacity-50"
             >
               {googleLoading ? (
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
@@ -165,8 +163,8 @@ export default function Login() {
           {/* Divider */}
           <div className="flex items-center gap-3" role="separator" aria-label="Other options">
             <Separator className="flex-1" />
-            <span className="text-muted-foreground text-[11px] font-mono uppercase tracking-wider">
-              Other options
+            <span className="text-[15px] text-muted-foreground">
+              or
             </span>
             <Separator className="flex-1" />
           </div>
@@ -174,18 +172,18 @@ export default function Login() {
 
           {/* Magic link */}
           {emailSent ? (
-            <div className="text-center space-y-3 py-2">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10">
-                <CheckCircle2 className="w-7 h-7 text-primary" aria-hidden="true" />
+            <div className="space-y-3 py-2">
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-card">
+                <CheckCircle2 className="w-7 h-7 text-success" aria-hidden="true" />
               </div>
               <h2 className="text-lg font-semibold text-foreground">Check your email</h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[16px] text-muted-foreground">
                 We sent a sign-in link to{' '}
                 <span className="font-medium text-foreground">{sentToAddress}</span>. Click the link to continue.
               </p>
               <button
                 onClick={resetEmailForm}
-                className="text-xs text-primary hover:underline underline-offset-4"
+                className="link inline-flex h-10 items-center text-[15px]"
               >
                 Use a different email
               </button>
@@ -216,13 +214,13 @@ export default function Login() {
               />
               {/* The line is always in the layout. Mounted only on an error, it
                   made the card taller, and the card is centred, so it jumped. */}
-              <p id="email-error" role="alert" className="min-h-4 text-xs text-destructive">
+              <p id="email-error" role="alert" className="min-h-5 text-[14px] text-destructive">
                 {emailError}
               </p>
               <button
                 type="submit"
                 disabled={emailLoading || googleLoading}
-                className="w-full h-12 rounded-md font-medium text-sm bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40 border border-border transition-colors inline-flex items-center justify-center disabled:opacity-50"
+                className="w-full h-12 rounded-md font-semibold text-base btn-solid transition-colors inline-flex items-center justify-center disabled:opacity-50"
               >
                 {emailLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin mr-2" />
@@ -237,7 +235,7 @@ export default function Login() {
           {/* The old line here promised sign-in unlocked "the full project
               portfolio and resume". Both are public: every project, every
               repository link and /resume need no account. */}
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="text-[15px] text-muted-foreground">
             The projects and the résumé are public and need no account.
           </p>
         </div>
