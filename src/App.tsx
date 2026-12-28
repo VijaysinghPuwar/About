@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect } from "react";
+import { Suspense, useLayoutEffect, type ReactNode } from "react";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,6 +8,8 @@ import { Footer } from "@/components/Footer";
 import { PaletteHost } from "@/components/PaletteHost";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { PageError } from "@/components/PageError";
+import { page } from "@/lib/load-page";
 
 import Index from "./pages/Index";
 
@@ -15,23 +17,23 @@ import Index from "./pages/Index";
    console above all, used to be imported eagerly, so a first visit parsed and
    compiled a few hundred kilobytes of code it would never run. On a slow CPU
    that is the difference between the hero arriving and the hero waiting. */
-const Work = lazy(() => import("./pages/Work"));
-const Project = lazy(() => import("./pages/Project"));
-const Login = lazy(() => import("./pages/Login"));
-const AuthCallback = lazy(() => import("./pages/AuthCallback"));
-const Blocked = lazy(() => import("./pages/Blocked"));
-const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
-const Admin = lazy(() => import("./pages/Admin"));
-const Resume = lazy(() => import("./pages/Resume"));
-const Environment = lazy(() => import("./pages/Environment"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const Work = page(() => import("./pages/Work"));
+const Project = page(() => import("./pages/Project"));
+const Login = page(() => import("./pages/Login"));
+const AuthCallback = page(() => import("./pages/AuthCallback"));
+const Blocked = page(() => import("./pages/Blocked"));
+const OAuthConsent = page(() => import("./pages/OAuthConsent"));
+const Admin = page(() => import("./pages/Admin"));
+const Resume = page(() => import("./pages/Resume"));
+const Environment = page(() => import("./pages/Environment"));
+const NotFound = page(() => import("./pages/NotFound"));
 
 // The book routes are their own chunk: the catalogue, the reader and its
 // stylesheet are not something the home page should pay for.
-const Books = lazy(() => import("./pages/Books"));
-const BookDetail = lazy(() => import("./pages/BookDetail"));
-const BookReader = lazy(() => import("./pages/BookReader"));
-const Videos = lazy(() => import("./pages/Videos"));
+const Books = page(() => import("./pages/Books"));
+const BookDetail = page(() => import("./pages/BookDetail"));
+const BookReader = page(() => import("./pages/BookReader"));
+const Videos = page(() => import("./pages/Videos"));
 
 
 /*
@@ -61,6 +63,8 @@ function ScrollReset() {
   return null;
 }
 
+const Pages = ({ children }: { children: ReactNode }) => <PageError at={useLocation().pathname}>{children}</PageError>;
+
 const App = () => (
   <HelmetProvider>
       <TooltipProvider>
@@ -72,6 +76,7 @@ const App = () => (
               <PaletteHost />
               <Navigation />
               <main className="relative">
+                <Pages>
                 <Suspense fallback={<div className="min-h-[100dvh]" />}>
                 <Routes>
                   <Route path="/" element={<Index />} />
@@ -95,6 +100,7 @@ const App = () => (
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 </Suspense>
+                </Pages>
               </main>
               <Footer />
             </BrowserRouter>
