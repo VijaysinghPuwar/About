@@ -315,7 +315,7 @@ export function formatLength(seconds: number): string {
   const total = Math.round(seconds / 60);
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return h ? `${h} h ${m} min` : `${m} min`;
+  return h ? `${h}\u00a0h\u00a0${m}\u00a0min` : `${m}\u00a0min`;
 }
 
 /**

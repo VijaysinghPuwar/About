@@ -42,7 +42,7 @@ export function useLab(refs: LabRefs, screens: string[], broken: ReadonlySet<Par
   parts.current = broken;
 
   useEffect(() => {
-    let gone = false, frame = 0;
+    let gone = false, frame = 0, floor = 0;
     const el = (r: RefObject<HTMLElement>) => r.current;
 
     /* A rectangle where it rests: the hero's with the page at the top, the
@@ -52,8 +52,9 @@ export function useLab(refs: LabRefs, screens: string[], broken: ReadonlySet<Par
       if (!l || !hero || !work || !contact || !cs) return;
       const y = window.scrollY, sticky = work.closest('[data-pin]')!.getBoundingClientRect();
       const at = (e: HTMLElement, dy: number): Rect => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + dy, w: r.width, h: r.height }; };
-      const end = Math.min(cs.getBoundingClientRect().top + y, document.documentElement.scrollHeight - window.innerHeight);
+      const c = cs.getBoundingClientRect(), end = Math.min(Math.max(c.top, c.bottom - window.innerHeight) + y, document.documentElement.scrollHeight - window.innerHeight);
       const rects: Record<View, Rect> = { hero: at(hero, y), work: at(work, -sticky.top), contact: at(contact, y - end) };
+      floor = rects.contact.y + rects.contact.h;
       l.setRects(rects);
     };
 
@@ -91,6 +92,10 @@ export function useLab(refs: LabRefs, screens: string[], broken: ReadonlySet<Par
       // to see, nothing behind it is drawn.
       const covered = t.bottom <= 0 && c.top >= H;
       if (covered) l.stop(); else l.start();
+      // The footer pushes the last view up when it reaches the floor, so it
+      // comes up under his feet and not over them.
+      const lift = Math.max(0, floor - c.bottom), move = lift > 0.5 ? `translateY(${-lift}px)` : '';
+      for (const e of [refs.canvas.current, refs.tags.current]) if (e && e.style.transform !== move) e.style.transform = move;
       const jump = !was || (was.to === 'contact') !== (shot.to === 'contact') || still;
       l.setShot(shot, jump);
       was = shot;

@@ -126,6 +126,15 @@ if (local) {
   }
 }
 
+// ── the opening's words and buttons keep off each other
+await jump(p, 0); await sleep(300);
+const crowd = await p.eval(`(() => {
+  const parts = [...document.querySelectorAll('#home h1, #home p, #home button, #home a.btn-outline')].filter(e => e.getClientRects().length).map(e => ({ t: e.innerText.trim().slice(0, 24), r: e.getBoundingClientRect() })), hit = [];
+  parts.forEach((a, i) => parts.slice(i + 1).forEach(b => { if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 1) hit.push(a.t + ' / ' + b.t); }));
+  return hit;
+})()`);
+check('nothing in the opening lies on anything else', crowd.length === 0, JSON.stringify(crowd));
+
 // ── the work section: one project at a time, each with its drawer
 const track = await p.eval(`(() => { const t = document.querySelector('#projects'), r = t.getBoundingClientRect(); return { top: r.top + scrollY, walk: r.height - t.querySelector('[data-pin]').getBoundingClientRect().height }; })()`);
 for (let i = 0; i < 4; i++) {
@@ -150,6 +159,17 @@ if (local) {
   const c = await probe(p);
   check('at the contact section it draws again, with the figure at the desk', c.running && c.figure.x < -1.2, JSON.stringify(c.figure));
 }
+// The footer comes up under the last view, and where the screen has the height
+// for both, his head stays clear of the bar.
+const foot = await p.eval(`(async () => {
+  const s = document.querySelector('#contact'), c = document.querySelector('.lab-canvas'), box = s.lastElementChild, y = e => e.getBoundingClientRect(), wait = () => new Promise(f => setTimeout(f, 300));
+  scrollTo({ top: scrollY + Math.max(y(s).top, y(s).bottom - innerHeight), behavior: 'instant' }); await wait();
+  const top = y(box).top - y(c).top, floor = y(box).bottom - y(c).top;
+  scrollTo({ top: 1e6, behavior: 'instant' }); await wait();
+  return { top: Math.round(top + y(c).top), floor: Math.round(floor + y(c).top), footer: Math.round(y(s).bottom) };
+})()`);
+check('the footer does not cover the last view', foot.floor <= foot.footer + 2, JSON.stringify(foot));
+if (VP.height >= 700) check('at the end of the page his head is clear of the bar', foot.top >= 60, JSON.stringify(foot));
 check('no console errors', p.errors.length === 0 && !p.console.some(c => c.type === 'error'), JSON.stringify([...p.errors, ...p.console].slice(0, 3)));
 
 // ── leaving gives the graphics card back
