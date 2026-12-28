@@ -145,7 +145,7 @@ for (let i = 0; i < 4; i++) {
     return { on: on.map(x => a.indexOf(x)), name: on[0]?.querySelector('h3').innerText, clear: r && nav && r.bottom <= nav.top + 1, seen: foot.bottom <= innerHeight + 1 && r.top >= 0, pin: Math.round(document.querySelector('[data-pin]').getBoundingClientRect().top) };
   })()`);
   check(`work ${i + 1}: one project shows, clear of the row under it, all on screen`, s.on.length === 1 && s.on[0] === i && s.clear && s.seen && s.pin === 0, JSON.stringify(s));
-  if (local) { const d = await probe(p); check(`work ${i + 1}: its drawer is open with its picture on it, the others shut`, d.drawers.every((o, k) => (k === i ? o > 0.98 : o < 0.02)) && d.screens[i], JSON.stringify(d.drawers)); check(`work ${i + 1}: every other laptop is closed, not left as a bare keyboard`, d.covered.every((c, k) => c === (k !== i)), JSON.stringify(d.covered)); }
+  if (local) { const d = await probe(p); check(`work ${i + 1}: its drawer is open with its picture on it, the others shut`, d.drawers.every((o, k) => (k === i ? o > 0.98 : o < 0.02)) && d.screens[i], JSON.stringify(d.drawers)); check(`work ${i + 1}: every other laptop is closed, not left as a bare keyboard`, d.covered.every((c, k) => c === (k !== i)), JSON.stringify(d.covered)); check(`work ${i + 1}: the racks nobody can see are not drawn`, d.calls <= 40 && d.triangles < 60000, JSON.stringify({ calls: d.calls, triangles: d.triangles })); }
 }
 await p.eval(`document.querySelector('#projects button').click(), 1`); await sleep(1600);
 check('the names under the work go to their project', await p.eval(`[...document.querySelectorAll('#projects article')].findIndex(x => getComputedStyle(x).visibility === 'visible')`) === 0);
@@ -175,8 +175,13 @@ check('no console errors', p.errors.length === 0 && !p.console.some(c => c.type 
 // ── leaving gives the graphics card back
 await p.eval(`document.querySelector('#projects a[href="/work"]').click(), 1`); await sleep(900);
 check('leaving the page removes the drawing', await p.eval(`!document.querySelector('.lab-canvas')`));
-await p.eval(`history.back(), 1`);
+// Coming back prepares the whole room again. It is sent to the card in pieces,
+// so the page is never held still while it happens.
+await p.eval(`(() => { window.__held = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__held.push(Math.round(e.duration)))).observe({ type: 'longtask' }); history.back(); return 1; })()`);
 check('and coming back draws it again', !!(await ready(p)));
+await sleep(400);
+const held = await p.eval(`window.__held`);
+check('preparing the room does not hold the page still', Math.max(0, ...held) < 150, JSON.stringify(held));
 await p.close();
 
 // ── less motion: the same page, holding still

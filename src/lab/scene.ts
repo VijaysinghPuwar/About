@@ -9,7 +9,7 @@
  * layout and the drawing follows it at every width.
  */
 import {
-  AnimationMixer, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, DynamicDrawUsage, Euler, Group,
+  AnimationMixer, Box2, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, DynamicDrawUsage, Euler, Frustum, Group,
   HemisphereLight, InstancedMesh, LoopOnce, LoopRepeat, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, Object3D,
   PerspectiveCamera, PlaneGeometry, Quaternion, Ray, Raycaster, Scene, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3,
   Box3, Texture, WebGLRenderer, type AnimationAction,
@@ -416,6 +416,27 @@ export async function createLab(opts: LabOptions) {
     load(big ? '/lab/me.webp' : '/lab/me-1024.webp', false),
   ]).catch(e => { renderer.dispose(); throw e; });
 
+  /* Sent whole, the large picture stops the page for a seventh of a second. In
+     strips, one to a frame, nobody sees it go. */
+  const breathe = () => new Promise<void>(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+  const strip = new Box2(), corner = new Vector2();
+  for (const t of [atlas, meMap]) {
+    const { width, height } = t.image as ImageBitmap, rows = 256;
+    if (!(t.image instanceof ImageBitmap)) continue;
+    t.source.dataReady = false;
+    t.generateMipmaps = true;
+    renderer.initTexture(t);
+    for (let y = 0; y < height; y += rows) {
+      await breathe();
+      t.generateMipmaps = y + rows >= height;
+      strip.min.set(0, y);
+      strip.max.set(width, Math.min(height, y + rows));
+      renderer.copyTextureToTexture(t, t, strip, corner.set(0, y));
+    }
+    t.source.dataReady = true;
+  }
+  await breathe();
+
   const scene = new Scene(), camera = new PerspectiveCamera(30, 1, 0.1, 40);
   scene.add(new HemisphereLight(0xfffaf3, 0xd6cdc2, 2.5));
   const sun = new DirectionalLight(0xfff0dd, 1.7);
@@ -433,7 +454,7 @@ export async function createLab(opts: LabOptions) {
   const parts = new Map<string, Object3D>();
   for (const node of [...room.scene.children]) {
     const isDevice = node.name in DEVICES, mat = isDevice ? shared.clone() : shared;
-    node.traverse(o => { if (o instanceof Mesh) { o.material = mat; o.frustumCulled = false; } });
+    node.traverse(o => { if (o instanceof Mesh) o.material = mat; });
     if (isDevice) device.set(node.name, { mat, level: 1 });
     parts.set(node.name, node);
     if (node.name !== 'tray' && node.name !== 'lid') scene.add(node);
@@ -586,7 +607,11 @@ export async function createLab(opts: LabOptions) {
   let broken: ReadonlySet<PartId> = new Set();
   let hover: Picked = null;
   let dirty = true, running = false, dead = false, last = 0, raf = 0;
-  let ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
+  /* How finely to draw. Each step down draws fewer pixels, and the last one
+     also fewer frames: an even thirty is easier to watch than a ragged forty. */
+  const fine = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5), coarse = Math.max(0.8, Math.min(1, fine * 0.67));
+  const LEVELS = [fine, (fine + coarse) / 2, coarse, coarse];
+  let level = 0, ratio = LEVELS[0];
   let shot: Shot = { from: 'hero', to: 'hero', t: 0 };
   let rects: Record<View, Rect> = { hero: { x: 0, y: 0, w: 1, h: 1 }, work: { x: 0, y: 0, w: 1, h: 1 }, contact: { x: 0, y: 0, w: 1, h: 1 } };
   let snap = true;
@@ -710,7 +735,13 @@ export async function createLab(opts: LabOptions) {
     }
   }
 
-  function draw(dt: number) {
+  /* What moves or is lit stands among the racks. From the drawers none of it
+     can be seen, so none of it is drawn. */
+  const crowd = [figure.root, blob, plugs, packets, lights, monitor, ...[...cables.values()].map(c => c.mesh)];
+  const lens = new Frustum(), racks = new Box3(new Vector3(-3.1, -0.05, -1.4), new Vector3(1.75, 2.9, 1.9));
+
+  /** Draws one frame, and says whether anything but the traffic is moving. */
+  function draw(dt: number, everything = false): boolean {
     let loose = false;
     cables.forEach((c, id) => {
       loose = c.step(dt) || loose;
@@ -741,28 +772,43 @@ export async function createLab(opts: LabOptions) {
     figure.pointer.set(aim.x, aim.y * -1);
     figure.update(still ? 0.0001 : dt, camera.position);
     blob.position.set(figure.root.position.x, 0.004, figure.root.position.z);
-    moveCamera(dt);
+    const moved = moveCamera(dt);
     camera.updateMatrixWorld();
     placeTags();
+    lens.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const near = everything || lens.intersectsBox(racks);
+    for (const o of crowd) o.visible = near;
     renderer.render(scene, camera);
+    return moved || loose || drag.held || drawers.some(d => d.open !== d.want) || Math.abs(aim.x - pointer.x) + Math.abs(aim.y - pointer.y) > 0.01;
   }
 
-  let slow = 0, seen = 0;
+  let slow = 0, seen = 0, clean = 0, raised = 0, drawn = 0, busy = true;
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     const gap = now - last;
     last = now;
     if (gap > 400) return;
     if (still && !dirty) return;
+    pace(gap);
+    // On a fast screen sixty a second is enough while only the traffic moves.
+    const since = now - drawn;
+    if (since < (level === 3 ? 30 : busy || dirty ? 0 : 15)) return;
+    drawn = now;
     dirty = false;
-    draw(Math.min(gap / 1000, 0.05));
-    // If this machine cannot keep up, draw fewer pixels rather than fewer frames.
+    busy = draw(Math.min(since / 1000, 0.05));
+  }
+  /* If this machine cannot keep up, or something else is using it, draw less
+     rather than late. It tries the finer picture again when things are calm,
+     but not for ever: a picture that keeps changing is worse than a plain one. */
+  function pace(gap: number) {
     seen++;
-    if (gap > 21) slow++;
-    if (seen === 60) {
-      if (slow > 30 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.82); resize(); }
-      seen = slow = 0;
-    }
+    if (gap > 25) slow++;
+    if (seen < 45) return;
+    if (slow > 6) { clean = 0; level = Math.min(level + 1, LEVELS.length - 1); }
+    else if (slow > 0) clean = 0;
+    else if (level && ++clean > 6 && raised < 3) { clean = 0; raised++; level--; }
+    if (LEVELS[level] !== ratio) { ratio = LEVELS[level]; resize(); }
+    seen = slow = 0;
   }
 
   function resize() {
@@ -823,7 +869,14 @@ export async function createLab(opts: LabOptions) {
     releaseDrag() { drag.held = false; },
     wave() { if (!figure.busy && !still) figure.play('wave', 0.3); },
     /** Compile and upload everything before the first visible frame. */
-    warm() { moveCamera(1); draw(0.0001); },
+    /** One frame with everything in it, so nothing is sent to the card mid-scroll. */
+    warm() {
+      const culled: Object3D[] = [];
+      scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+      moveCamera(1);
+      draw(0.0001, true);
+      for (const o of culled) o.frustumCulled = true;
+    },
     /** For the tests: where a part is on screen, and what the scene is doing. */
     where(part: PartId) {
       const d = DEVICES[part], v = d ? new Vector3(d.x, d.y, d.z) : (() => { const c = cables.get(part)!, i = Math.floor(c.n / 2) * 3; return new Vector3(c.cur[i], c.cur[i + 1], c.cur[i + 2]); })();
@@ -832,7 +885,7 @@ export async function createLab(opts: LabOptions) {
     },
     probe() {
       const f = figure.root.position;
-      return { running, ratio, still, packets: packets.count, flowing: flows.filter(x => x.length && x.wait <= 0).length, loose: [...cables.values()].filter(c => c.mode === 'loose').length, figure: { x: f.x, z: f.z }, drawers: drawers.map(d => +d.open.toFixed(2)), screens: drawers.map(d => !!d.face.material.map), covered: drawers.map(d => d.hinge.visible && d.back.visible), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, yaw: +(pose.yaw + drag.yaw).toFixed(3) };
+      return { running, ratio, level, still, packets: packets.count, flowing: flows.filter(x => x.length && x.wait <= 0).length, loose: [...cables.values()].filter(c => c.mode === 'loose').length, figure: { x: f.x, z: f.z }, drawers: drawers.map(d => +d.open.toFixed(2)), screens: drawers.map(d => !!d.face.material.map), covered: drawers.map(d => d.hinge.visible && d.back.visible), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, yaw: +(pose.yaw + drag.yaw).toFixed(3) };
     },
     dispose() {
       dead = true;
