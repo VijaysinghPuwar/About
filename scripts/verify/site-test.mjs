@@ -204,6 +204,8 @@ await page.close();
 page = await Page.open();
 await page.viewport({ width: 1440, height: 900, dpr: 1 });
 await page.send('Network.enable');
+// The live server lets a browser keep these files, and a kept one is never asked for.
+await page.send('Network.setCacheDisabled', { cacheDisabled: true });
 let gone = true, asked = 0;
 await page.send('Fetch.enable', { patterns: [{ urlPattern: '*/assets/Resume-*' }] });
 page.on('Fetch.requestPaused', e => { asked++; void (gone ? page.send('Fetch.fulfillRequest', { requestId: e.requestId, responseCode: 404 }) : page.send('Fetch.continueRequest', { requestId: e.requestId })); });
