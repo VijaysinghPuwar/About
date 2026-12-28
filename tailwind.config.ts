@@ -27,10 +27,11 @@ export default {
         /* Every phone but the smallest. */
         xs: { raw: '(min-width: 360px)' },
         /* The bar and the home page change to their wide layouts together. A
-           phone on its side has the width for one but not the height for the other. */
-        wide: { raw: '(min-width: 980px), (min-width: 640px) and (max-height: 500px)' },
+           phone on its side has the width for one but not the height for the other,
+           and a large tablet held upright has the width but reads as a column. */
+        wide: { raw: '(min-width: 980px) and (min-aspect-ratio: 9/10), (min-width: 640px) and (max-height: 500px)' },
         /* Wide, with less height than the wide layouts were drawn for. */
-        low: { raw: '(min-width: 980px) and (max-height: 800px), (min-width: 980px) and (max-width: 1160px), (min-width: 640px) and (max-height: 500px)' },
+        low: { raw: '(min-width: 980px) and (max-height: 800px), (min-width: 980px) and (max-width: 1160px) and (min-aspect-ratio: 9/10), (min-width: 640px) and (max-height: 500px)' },
         /* A small phone. */
         tiny: { raw: '(max-width: 639px) and (max-height: 620px)' },
         /* A phone on its side. */
