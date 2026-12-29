@@ -8,7 +8,7 @@ export type ShotName = 'hero' | 'contact' | 'work-0' | 'work-1' | 'work-2' | 'wo
 export interface Rect { x: number; y: number; w: number; h: number }
 interface Box { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number; pitch: number }
 
-const drawer = (y: number): Box => ({ x: 4.36, y: y + 0.165, z: 0.42, w: 0.92, h: 0.6, d: 2.7, yaw: -0.16, pitch: 0.1 });
+const drawer = (y: number): Box => ({ x: 4.36, y: y + 0.165, z: 0.5, w: 0.92, h: 0.6, d: 2.7, yaw: -0.16, pitch: 0.13 });
 export const BOXES: Record<ShotName, Box> = {
   hero: { x: -0.24, y: 1.16, z: 0.32, w: 3.5, h: 2.42, d: 6.4, yaw: 0.2, pitch: 0.1 },
   'work-0': drawer(1.64),

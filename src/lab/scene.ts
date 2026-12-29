@@ -2,17 +2,19 @@
  * The room, drawn. Loaded on its own after the page has painted, and only by
  * the home page.
  *
- * The light is baked into one texture, so the room costs a plain texture
- * lookup per pixel; only the figure and the cables are lit. The camera takes
+ * The room is a plain shell of about five thousand triangles. What it looks
+ * like, down to the pins in a socket, was modelled apart and baked onto it
+ * with its light, so it costs one texture lookup per pixel and one draw; only
+ * the figure and the cables are lit. The camera takes
  * no fixed position: each view is a box of the room (metres) and the page says
  * which rectangle of the screen that box should fill, so CSS decides the
  * layout and the drawing follows it at every width.
  */
 import {
-  AnimationMixer, Box2, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, DynamicDrawUsage, Euler, Frustum, Group,
+  AnimationMixer, Box2, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, DynamicDrawUsage, Euler, Frustum, Group,
   HemisphereLight, InstancedMesh, LoopOnce, LoopRepeat, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, Object3D,
-  PerspectiveCamera, PlaneGeometry, Quaternion, Ray, Raycaster, Scene, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3,
-  Box3, Texture, WebGLRenderer, type AnimationAction,
+  PerspectiveCamera, PlaneGeometry, Quaternion, Ray, Raycaster, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, Vector3,
+  Box3, Texture, WebGLRenderer, type AnimationAction, type Material,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -49,24 +51,60 @@ const feed = (y: number) => 1 - ease(clamp((y - FEED[0]) / (FEED[1] - FEED[0])))
 
 /* ── Cables ── */
 
-const SIDES = 7;
+const SIDES = 8;
+/** One mesh for all of them: where they are, which way they face, whose they are. */
+class Loom {
+  readonly geometry = new BufferGeometry();
+  readonly pos: BufferAttribute;
+  readonly nor: BufferAttribute;
+  constructor(cables: Cable[]) {
+    const n = cables.reduce((t, c) => t + c.rings * SIDES, 0), idx: number[] = [], who = new Float32Array(n), shade = new Float32Array(n).fill(1);
+    this.pos = new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage);
+    this.nor = new BufferAttribute(new Float32Array(n * 3), 3).setUsage(DynamicDrawUsage);
+    let at = 0;
+    cables.forEach((c, k) => {
+      for (let i = 0; i < c.rings - 1; i++) for (let j = 0; j < SIDES; j++) {
+        const a = at + i * SIDES + j, b = at + i * SIDES + ((j + 1) % SIDES), d = a + SIDES, e = b + SIDES;
+        idx.push(a, b, d, b, e, d);
+      }
+      who.fill(k, at, at + c.rings * SIDES);
+      c.join(this, at);
+      // The two feeds leave through the ceiling. They fade there, so they never
+      // run up behind the words at the top of the page.
+      if (c.feeds) for (let i = 0; i < c.rings * SIDES; i++) shade[at + i] = feed(this.pos.getY(at + i));
+      at += c.rings * SIDES;
+    });
+    this.geometry.setAttribute('position', this.pos);
+    this.geometry.setAttribute('normal', this.nor);
+    this.geometry.setAttribute('who', new BufferAttribute(who, 1));
+    this.geometry.setAttribute('shade', new BufferAttribute(shade, 1));
+    this.geometry.setIndex(idx);
+  }
+  /** Only what moved is sent to the card again. */
+  sent(from: number, count: number) {
+    for (const a of [this.pos, this.nor]) { a.addUpdateRange(from * 3, count * 3); a.needsUpdate = true; }
+  }
+}
+
 class Cable {
   readonly n: number;
+  /** Drawn twice as finely as it is reckoned, so a bend is a curve. */
+  readonly rings: number;
+  readonly feeds: boolean;
+  private loom!: Loom;
+  private first = 0;
   readonly rest: Float32Array;
   readonly cur: Float32Array;
   private prev: Float32Array;
   private start: Float32Array;
   private seg: number;
-  readonly mesh: Mesh<BufferGeometry, MeshLambertMaterial>;
   readonly colour: Color;
-  private pos: BufferAttribute;
-  private nor: BufferAttribute;
   /** The end that stays in when the other is pulled: the higher one, so it hangs. */
   private hold: 0 | 1;
   mode: 'in' | 'loose' | 'returning' = 'in';
   private clock = 0;
 
-  constructor(readonly id: string, ctrl: number[][], kind: string, private r: number) {
+  constructor(readonly id: string, ctrl: number[][], kind: string, readonly r: number) {
     let len = 0;
     for (let i = 1; i < ctrl.length; i++) len += Math.hypot(...(ctrl[i].map((v, k) => v - ctrl[i - 1][k]) as [number, number, number]));
     this.n = Math.round(clamp(len * 26, 26, 84));
@@ -79,35 +117,26 @@ class Cable {
     for (let i = 1; i < this.n; i++) l += Math.hypot(this.rest[i * 3] - this.rest[i * 3 - 3], this.rest[i * 3 + 1] - this.rest[i * 3 - 2], this.rest[i * 3 + 2] - this.rest[i * 3 - 1]);
     this.seg = l / (this.n - 1);
     this.colour = new Color(CABLE_COLOUR[kind]);
-    const g = new BufferGeometry();
-    this.pos = new BufferAttribute(new Float32Array(this.n * SIDES * 3), 3).setUsage(DynamicDrawUsage);
-    this.nor = new BufferAttribute(new Float32Array(this.n * SIDES * 3), 3).setUsage(DynamicDrawUsage);
-    g.setAttribute('position', this.pos);
-    g.setAttribute('normal', this.nor);
-    const idx: number[] = [];
-    for (let i = 0; i < this.n - 1; i++) for (let j = 0; j < SIDES; j++) {
-      const a = i * SIDES + j, b = i * SIDES + ((j + 1) % SIDES), c = a + SIDES, d = b + SIDES;
-      idx.push(a, b, c, b, d, c);
-    }
-    g.setIndex(idx);
-    this.mesh = new Mesh(g, new MeshLambertMaterial({ color: this.colour }));
-    if (Math.max(ctrl[0][1], ctrl[ctrl.length - 1][1]) > FEED[1]) {
-      // The two feeds leave through the ceiling. They fade there, so they never
-      // run up behind the words at the top of the page.
-      const c = new Float32Array(this.n * SIDES * 4).fill(1);
-      for (let i = 0; i < this.n * SIDES; i++) c[i * 4 + 3] = feed(this.rest[Math.floor(i / SIDES) * 3 + 1]);
-      g.setAttribute('color', new BufferAttribute(c, 4));
-      this.mesh.material.vertexColors = this.mesh.material.transparent = true;
-    }
-    this.mesh.frustumCulled = false;
+    this.rings = this.n * 2 - 1;
+    this.feeds = Math.max(ctrl[0][1], ctrl[ctrl.length - 1][1]) > FEED[1];
+  }
+
+  join(loom: Loom, first: number) {
+    this.loom = loom;
+    this.first = first;
     this.write();
   }
 
   /** The direction of the cable at one end, pointing out of the plug. */
   end(which: 0 | 1, at: Vector3, dir: Vector3) {
-    const i = which ? this.n - 1 : 0, j = which ? this.n - 2 : 1, c = this.cur;
+    const step = which ? -1 : 1, i = which ? this.n - 1 : 0, c = this.cur;
     at.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
-    dir.set(c[j * 3] - at.x, c[j * 3 + 1] - at.y, c[j * 3 + 2] - at.z).normalize();
+    // Taken over the length of a boot: the first step alone is too short to say.
+    for (let j = i + step; j >= 0 && j < this.n; j += step) {
+      dir.set(c[j * 3] - at.x, c[j * 3 + 1] - at.y, c[j * 3 + 2] - at.z);
+      if (dir.lengthSq() > 0.0009) break;
+    }
+    dir.normalize();
   }
 
   pull() {
@@ -177,11 +206,16 @@ class Cable {
   }
 
   private write() {
-    const { cur, n, r } = this, p = this.pos.array as Float32Array, q = this.nor.array as Float32Array;
+    const { cur, n, r, rings, first, loom } = this, p = loom.pos.array as Float32Array, q = loom.nor.array as Float32Array, m = LINE;
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+      const c = i * 3 + k, a = cur[Math.max(i - 1, 0) * 3 + k], b = cur[c], d = cur[Math.min(i + 1, n - 1) * 3 + k], e = cur[Math.min(i + 2, n - 1) * 3 + k];
+      m[i * 6 + k] = b;
+      m[i * 6 + 3 + k] = (9 * (b + d) - a - e) / 16;
+    }
     let ux = 0.3, uy = 0.1, uz = 0.95;
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(i - 1, 0) * 3, b = Math.min(i + 1, n - 1) * 3;
-      let tx = cur[b] - cur[a], ty = cur[b + 1] - cur[a + 1], tz = cur[b + 2] - cur[a + 2];
+    for (let i = 0; i < rings; i++) {
+      const a = Math.max(i - 1, 0) * 3, b = Math.min(i + 1, rings - 1) * 3;
+      let tx = m[b] - m[a], ty = m[b + 1] - m[a + 1], tz = m[b + 2] - m[a + 2];
       const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
       // Carry the last ring's frame along, so the tube never twists.
       let d = ux * tx + uy * ty + uz * tz;
@@ -190,16 +224,17 @@ class Cable {
       const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
       const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux;
       for (let j = 0; j < SIDES; j++) {
-        const w = (j / SIDES) * Math.PI * 2, c = Math.cos(w), s = Math.sin(w), o = (i * SIDES + j) * 3;
+        const c = RIM[j * 2], s = RIM[j * 2 + 1], o = (first + i * SIDES + j) * 3;
         const nx = ux * c + vx * s, ny = uy * c + vy * s, nz = uz * c + vz * s;
         q[o] = nx; q[o + 1] = ny; q[o + 2] = nz;
-        p[o] = cur[i * 3] + nx * r; p[o + 1] = cur[i * 3 + 1] + ny * r; p[o + 2] = cur[i * 3 + 2] + nz * r;
+        p[o] = m[i * 3] + nx * r; p[o + 1] = m[i * 3 + 1] + ny * r; p[o + 2] = m[i * 3 + 2] + nz * r;
       }
     }
-    this.pos.needsUpdate = true;
-    this.nor.needsUpdate = true;
+    loom.sent(first, rings * SIDES);
   }
 }
+/** A cable's line at the fineness it is drawn, and the points round its rim. */
+const LINE = new Float32Array(84 * 6), RIM = Array.from({ length: SIDES * 2 }, (_, i) => (i % 2 ? Math.sin : Math.cos)(((i >> 1) / SIDES) * Math.PI * 2));
 
 /** A clamped cubic B-spline through a control polygon: the curve the room was lit with. */
 function spline(ctrl: number[][], n: number): Float32Array {
@@ -219,15 +254,18 @@ class Flow {
   key = '';
   private pts: Float32Array = new Float32Array(0);
   private at: Float32Array = new Float32Array(0);
+  private thick: number[] = [];
   length = 0;
   head = 0;
   wait = 0;
 
+  /** Each point is a place and how thick the cable is there. */
   set(points: number[][] | null) {
     this.length = 0;
     this.head = 0;
     if (!points) return;
-    this.pts = new Float32Array(points.flat());
+    this.pts = new Float32Array(points.flatMap(p => p.slice(0, 3)));
+    this.thick = points.map(p => p[3]);
     this.at = new Float32Array(points.length);
     for (let i = 1; i < points.length; i++) {
       this.length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1], points[i][2] - points[i - 1][2]);
@@ -235,13 +273,15 @@ class Flow {
     }
   }
 
-  sample(s: number, p: Vector3, dir: Vector3) {
+  /** Puts the place and direction in `p` and `dir`; returns the cable's thickness. */
+  sample(s: number, p: Vector3, dir: Vector3): number {
     let a = 0, b = this.at.length - 1;
     while (b - a > 1) { const m = (a + b) >> 1; if (this.at[m] <= s) a = m; else b = m; }
     const t = (s - this.at[a]) / (this.at[b] - this.at[a] || 1), q = this.pts;
     dir.set(q[b * 3] - q[a * 3], q[b * 3 + 1] - q[a * 3 + 1], q[b * 3 + 2] - q[a * 3 + 2]);
     p.set(q[a * 3], q[a * 3 + 1], q[a * 3 + 2]).addScaledVector(dir, t);
     dir.normalize();
+    return this.thick[b];
   }
 }
 
@@ -405,14 +445,16 @@ export async function createLab(opts: LabOptions) {
     }
     t.flipY = flip && !(t.image instanceof ImageBitmap);
     t.colorSpace = SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     return t;
   };
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // A phone's screen cannot show what the large texture holds.
   const big = !small && renderer.capabilities.maxTextureSize >= 4096;
-  const [room, atlas, floorMap, me, meMap] = await Promise.all([
-    gltf.loadAsync('/lab/room.glb'), load(big ? '/lab/room-4096.webp' : '/lab/room-2048.webp', false), load('/lab/floor.webp'), gltf.loadAsync('/lab/me.glb'),
+  const [room, atlas, near, floorMap, me, meMap] = await Promise.all([
+    gltf.loadAsync('/lab/racks.glb'), load(big ? '/lab/racks-4096.webp' : '/lab/racks-2048.webp', false),
+    // The rack of drawers is seen from three times as near, so it has a sheet of its own.
+    load(big ? '/lab/drawers-3072.webp' : '/lab/drawers-1536.webp', false), load('/lab/floor.webp'), gltf.loadAsync('/lab/me.glb'),
     load(big ? '/lab/me.webp' : '/lab/me-1024.webp', false),
   ]).catch(e => { renderer.dispose(); throw e; });
 
@@ -420,7 +462,7 @@ export async function createLab(opts: LabOptions) {
      strips, one to a frame, nobody sees it go. */
   const breathe = () => new Promise<void>(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
   const strip = new Box2(), corner = new Vector2();
-  for (const t of [atlas, meMap]) {
+  for (const t of [atlas, near, meMap]) {
     const { width, height } = t.image as ImageBitmap, rows = 256;
     if (!(t.image instanceof ImageBitmap)) continue;
     t.source.dataReady = false;
@@ -448,43 +490,34 @@ export async function createLab(opts: LabOptions) {
   floor.position.set(1.2, 0.001, 0.4);
   scene.add(floor);
 
-  /* Devices keep a material each, so one can go dark on its own. */
-  const shared = new MeshBasicMaterial({ map: atlas });
-  const device = new Map<PartId, { mat: MeshBasicMaterial; level: number }>();
-  const parts = new Map<string, Object3D>();
-  for (const node of [...room.scene.children]) {
-    const isDevice = node.name in DEVICES, mat = isDevice ? shared.clone() : shared;
-    node.traverse(o => { if (o instanceof Mesh) o.material = mat; });
-    if (isDevice) device.set(node.name, { mat, level: 1 });
-    parts.set(node.name, node);
-    if (node.name !== 'tray' && node.name !== 'lid') scene.add(node);
-  }
+  /* The racks, everything in them and the desk are one mesh. Each point knows
+     which device it is part of, so one can still go dark on its own. */
+  const names = Object.keys(DEVICES), levels = new Float32Array(names.length + 1).fill(1);
+  const shared = new MeshBasicMaterial({ map: near }), parts = new Map<string, Object3D>();
+  room.scene.updateMatrixWorld(true);
+  const pieces: { name: string; mesh: Mesh }[] = [];
+  for (const node of [...room.scene.children]) node.traverse(o => { if (o instanceof Mesh) pieces.push({ name: node.name, mesh: o }); parts.set(node.name, node); });
+  const LOOSE = ['tray', 'slide', 'lid', 'lidback'], own = (n: string) => LOOSE.includes(n) || n === 'rack-W';
+  const racksMesh = new Mesh(weld(pieces.filter(p => !own(p.name)), n => names.indexOf(n) + 1), levelled(atlas, levels));
+  racksMesh.frustumCulled = false;
+  scene.add(racksMesh);
+  for (const p of pieces) if (own(p.name)) p.mesh.material = shared;
+  scene.add(parts.get('rack-W')!);
 
-  /* The four projects: a drawer that slides out and a screen that lifts. */
-  // The back of the lid is only seen shut, so the model leaves it out.
-  const [cw, ch, cr] = [0.32, 0.1985, 0.018], outline = new Shape();
-  outline.moveTo(-cw + cr, -ch).lineTo(cw - cr, -ch).absarc(cw - cr, -ch + cr, cr, -Math.PI / 2, 0, false)
-    .lineTo(cw, ch - cr).absarc(cw - cr, ch - cr, cr, 0, Math.PI / 2, false)
-    .lineTo(-cw + cr, ch).absarc(-cw + cr, ch - cr, cr, Math.PI / 2, Math.PI, false)
-    .lineTo(-cw, -ch + cr).absarc(-cw + cr, -ch + cr, cr, Math.PI, Math.PI * 1.5, false);
-  const cover = new ShapeGeometry(outline, 6).rotateY(Math.PI).translate(0, 0.2015, -0.0066);
-  // Aluminium like the rest of it, in the shade towards the back of the shelf.
-  const edge = cover.attributes.position, shade = new Float32Array(edge.count * 3), front = new Color(0xe3e9f0), rear = new Color(0xb4bcc5), tone = new Color();
-  for (let i = 0; i < edge.count; i++) tone.copy(rear).lerp(front, clamp(edge.getY(i) / 0.4)).toArray(shade, i * 3);
-  cover.setAttribute('color', new BufferAttribute(shade, 3));
+  /* The four projects: a shelf that slides out and a laptop that opens. */
   const drawers = layout.work.map((w, i) => {
-    const tray = new Group(), hinge = new Group();
+    const tray = new Group(), hinge = new Group(), slide = parts.get('slide')!.clone(), back = parts.get('lidback')!.clone();
     tray.add(parts.get('tray')!.clone());
-    hinge.add(parts.get('lid')!.clone());
-    hinge.position.set(0, 0.004, -0.423);
-    const face = new Mesh(new PlaneGeometry(0.618, 0.3665), new MeshBasicMaterial({ color: 0x0e1113 }));
-    face.position.set(0, 0.2015, 0.0032);
-    const back = new Mesh(cover, new MeshBasicMaterial({ vertexColors: true }));
-    hinge.add(face, back);
+    const face = new Mesh(new PlaneGeometry(SCREEN.w, SCREEN.h), new MeshBasicMaterial({ color: 0x0e1113 }));
+    face.position.set(0, SCREEN.y, 0.0012);
+    hinge.add(parts.get('lid')!.clone(), face, back);
     tray.add(hinge);
     tray.position.set(w.x, w.y, F);
-    scene.add(tray);
-    return { tray, hinge, face, back, open: 0, want: 0, src: opts.screens[i], asked: false };
+    const runner = new Group();
+    runner.add(slide);
+    runner.position.set(w.x, w.y, F);
+    scene.add(tray, runner);
+    return { tray, runner, hinge, face, back, open: 0, want: 0, src: opts.screens[i], asked: false };
   });
   function showScreen(i: number) {
     const d = drawers[i];
@@ -499,28 +532,34 @@ export async function createLab(opts: LabOptions) {
     }).catch(() => { d.asked = false; });
   }
 
-  /* Cables and their plugs. */
-  const cables = new Map(CABLES.map(c => [c.id, new Cable(c.id, c.pts, c.kind, c.kind === 'host' ? 0.0058 : 0.0076)]));
-  const plugs = new InstancedMesh(new BoxGeometry(0.0145, 0.0125, 0.026), new MeshLambertMaterial({ color: 0xf2f2ee }), cables.size * 2);
-  plugs.frustumCulled = false;
-  scene.add(plugs);
-  cables.forEach(c => scene.add(c.mesh));
+  /* Cables, their plugs, and the boot that covers where the two meet. */
+  const cables = new Map(CABLES.map(c => [c.id, new Cable(c.id, c.pts, c.kind, c.kind === 'host' ? 0.005 : 0.0064)])), order = [...cables.values()];
+  const loom = new Loom(order), tint = order.map(c => c.colour.clone()), glow = order.map(() => new Color(0));
+  const cords = new Mesh(loom.geometry, corded(tint, glow));
+  cords.frustumCulled = false;
+  const plugs = new InstancedMesh(new BoxGeometry(0.0162, 0.0112, 0.024), new MeshLambertMaterial(), cables.size * 2);
+  const boots = new InstancedMesh(new CylinderGeometry(0.0056, 0.0082, 0.030, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.0265), new MeshLambertMaterial(), cables.size * 2);
+  plugs.frustumCulled = boots.frustumCulled = false;
+  scene.add(plugs, boots, cords);
   const at = new Vector3(), dir = new Vector3(), quat = new Quaternion(), m4 = new Matrix4(), one = new Vector3(1, 1, 1), none = new Vector3(), zAxis = new Vector3(0, 0, 1);
+  // Clear plastic in a socket; the core switches take metal modules.
+  const CLEAR = new Color(0xe9ecea), METAL = new Color(0x9da2a6);
+  CABLES.forEach((c, k) => [c.a, c.b].forEach((d, e) => { plugs.setColorAt(k * 2 + e, d.startsWith('CORE') ? METAL : CLEAR); boots.setColorAt(k * 2 + e, order[k].colour); }));
   function writePlugs() {
     let i = 0;
-    cables.forEach(c => {
-      for (const e of [0, 1] as const) {
-        c.end(e, at, dir);
-        plugs.setMatrixAt(i++, m4.compose(at.addScaledVector(dir, 0.006), quat.setFromUnitVectors(zAxis, dir), at.y > FEED[1] ? none : one));
-      }
-    });
-    plugs.instanceMatrix.needsUpdate = true;
+    for (const c of order) for (const e of [0, 1] as const) {
+      c.end(e, at, dir);
+      m4.compose(at, quat.setFromUnitVectors(zAxis, dir), at.y > FEED[1] ? none : one);
+      boots.setMatrixAt(i, m4);
+      plugs.setMatrixAt(i++, m4);
+    }
+    plugs.instanceMatrix.needsUpdate = boots.instanceMatrix.needsUpdate = true;
   }
   writePlugs();
 
   /* Traffic. */
   const flows = STREAMS.map(() => new Flow());
-  const packets = new InstancedMesh(new SphereGeometry(0.0165, 10, 8), new MeshBasicMaterial({ color: ORANGE }), PACKETS);
+  const packets = new InstancedMesh(new CapsuleGeometry(1, 2.6, 2, 8).rotateX(Math.PI / 2), new MeshBasicMaterial({ color: ORANGE }), PACKETS);
   packets.frustumCulled = false;
   scene.add(packets);
   function path(i: number, broken: ReadonlySet<PartId>): number[][] | null {
@@ -529,11 +568,11 @@ export async function createLab(opts: LabOptions) {
     const out: number[][] = [];
     for (const h of hops) {
       const c = cables.get(h.cable)!, list: number[][] = [];
-      for (let k = 0; k < c.n; k++) list.push([c.rest[k * 3], c.rest[k * 3 + 1], c.rest[k * 3 + 2]]);
+      for (let k = 0; k < c.n; k++) list.push([c.rest[k * 3], c.rest[k * 3 + 1], c.rest[k * 3 + 2], c.r]);
       if (CABLES.find(x => x.id === h.cable)!.a !== h.from) list.reverse();
       // Between two ports the packet is inside the device, out of sight.
       const last = out[out.length - 1];
-      if (last) out.push([last[0], last[1], last[2] - 0.13], [list[0][0], list[0][1], list[0][2] - 0.13]);
+      if (last) out.push([last[0], last[1], last[2] - 0.13, last[3]], [list[0][0], list[0][1], list[0][2] - 0.13, list[0][3]]);
       out.push(...list);
     }
     return out;
@@ -541,16 +580,17 @@ export async function createLab(opts: LabOptions) {
   const size = new Vector3();
   function writePackets(dt: number) {
     let i = 0;
+    // A sleeve on the cable, a little thicker than it, and never too fine to see.
+    const least = 1.5 / Math.exp(pose.s);
     for (const f of flows) {
       if (f.wait > 0) { f.wait -= dt; if (f.wait > 0) continue; }
       if (!f.length) continue;
       f.head += SPEED * dt;
       const reach = still ? f.length : Math.min(f.head, f.length);
       for (let s = f.head % GAP; s < reach && i < PACKETS; s += GAP) {
-        f.sample(s, at, dir);
-        const k = clamp(Math.min(s, f.length - s) / 0.08) * feed(at.y);
+        const r = Math.max(f.sample(s, at, dir) * 1.55, least), k = clamp(Math.min(s, f.length - s) / 0.08) * feed(at.y);
         if (k < 0.05) continue;
-        packets.setMatrixAt(i++, m4.compose(at, quat.setFromUnitVectors(zAxis, dir), size.set(k, k, k * 2.1)));
+        packets.setMatrixAt(i++, m4.compose(at, quat.setFromUnitVectors(zAxis, dir), size.setScalar(k * r)));
       }
     }
     packets.count = i;
@@ -576,6 +616,25 @@ export async function createLab(opts: LabOptions) {
     if (bad) { g.fillStyle = '#ff5a1f'; g.beginPath(); g.arc(690, 78, 26, 0, 7); g.fill(); }
     screenMap.needsUpdate = true;
   }
+
+  /* The lights on the equipment. A socket's go on when its cable is in and both
+     ends are up, and flicker while traffic uses it, as they do on the real thing. */
+  const link = new Float32Array(CABLES.length + 1), alive = new Float32Array(names.length + 1).fill(1);
+  const lamps = new Mesh(lampsGeometry(names), new ShaderMaterial({
+    uniforms: { time: { value: 0 }, link: { value: link }, alive: { value: alive } },
+    vertexShader: `attribute vec4 lamp; uniform float time, link[${link.length}], alive[${alive.length}]; varying vec3 c;
+      float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+      void main() {
+        float state = link[int(lamp.y + 0.5)], on = alive[int(lamp.x + 0.5)] * step(0.5, state), beat = floor(time * 9.0 + lamp.w * 7.0);
+        if (lamp.z > 0.5 && lamp.z < 1.5) on *= step(1.5, state) * step(0.42, hash(beat + lamp.w * 31.0));
+        if (lamp.z > 1.5 && lamp.z < 2.5) on *= step(0.72, hash(floor(beat * 0.5) + lamp.w * 57.0));
+        c = lamp.z > 2.5 ? vec3(0.16, 0.42, 1.0) : lamp.z > 0.5 && lamp.z < 1.5 ? vec3(1.0, 0.66, 0.16) : vec3(0.22, 0.92, 0.42);
+        gl_Position = on > 0.5 ? projectionMatrix * modelViewMatrix * vec4(position, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+      }`,
+    fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.0); }',
+  }));
+  lamps.frustumCulled = false;
+  scene.add(lamps);
 
   /* The tower's lights. They go round the colours while the PC is up and go out with it. */
   const lights = new Mesh(lightsGeometry(), new ShaderMaterial({
@@ -609,7 +668,7 @@ export async function createLab(opts: LabOptions) {
   let dirty = true, running = false, dead = false, last = 0, raf = 0;
   /* How finely to draw. Each step down draws fewer pixels, and the last one
      also fewer frames: an even thirty is easier to watch than a ragged forty. */
-  const fine = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5), coarse = Math.max(0.8, Math.min(1, fine * 0.67));
+  const fine = Math.min(window.devicePixelRatio || 1, 2), coarse = Math.max(0.8, Math.min(1, fine * 0.6));
   const LEVELS = [fine, (fine + coarse) / 2, coarse, coarse];
   let level = 0, ratio = LEVELS[0];
   let shot: Shot = { from: 'hero', to: 'hero', t: 0 };
@@ -636,6 +695,10 @@ export async function createLab(opts: LabOptions) {
       // The pause while the network notices and picks another way.
       f.wait = first && !before.size ? 0 : still ? 0 : 0.75;
     });
+    const used = new Set(STREAMS.flatMap(x => route(x, next)?.map(h => h.cable) ?? []));
+    link[0] = 1;
+    CABLES.forEach((c, i) => { link[i + 1] = [c.id, c.a, c.b].some(x => next.has(x)) ? 0 : used.has(c.id) ? 2 : 1; });
+    names.forEach((n, i) => { alive[i + 1] = next.has(n) ? 0 : 1; });
     const up = flows.filter(f => f.length).length;
     drawMonitor(up);
     for (const [id, el] of tags) if (!next.has(id)) { el.remove(); tags.delete(id); }
@@ -717,6 +780,11 @@ export async function createLab(opts: LabOptions) {
     camera.fov = (Math.atan(H / (2 * Math.exp(pose.s) * pose.d)) * 360) / Math.PI;
     // The lens is shifted, not the camera, so the box lands where the page wants it.
     camera.setViewOffset(W, H, W / 2 - pose.cx, H / 2 - pose.cy, W, H);
+    // Stacked, the words begin where the laptop's picture ends, and a shadow cut
+    // off there would draw a line across the page.
+    const cut = rects.work.y + rects.work.h < H - 40 ? clamp((4.9 - pose.d) / 1.4) : 0;
+    floor.material.opacity = 1 - cut;
+    floor.visible = cut < 1;
     return moved > 0.002;
   }
 
@@ -735,39 +803,39 @@ export async function createLab(opts: LabOptions) {
     }
   }
 
-  /* What moves or is lit stands among the racks. From the drawers none of it
-     can be seen, so none of it is drawn. */
-  const crowd = [figure.root, blob, plugs, packets, lights, monitor, ...[...cables.values()].map(c => c.mesh)];
-  const lens = new Frustum(), racks = new Box3(new Vector3(-3.1, -0.05, -1.4), new Vector3(1.75, 2.9, 1.9));
+  /* The racks and all that moves among them. From the drawers none of it can be
+     seen, so none of it is drawn. */
+  const crowd = [racksMesh, figure.root, blob, plugs, boots, packets, lights, lamps, monitor, cords];
+  const lens = new Frustum(), racks = new Box3(new Vector3(-3.1, -0.05, -1.4), new Vector3(1.55, 2.9, 1.9));
 
   /** Draws one frame, and says whether anything but the traffic is moving. */
   function draw(dt: number, everything = false): boolean {
     let loose = false;
-    cables.forEach((c, id) => {
+    order.forEach((c, i) => {
       loose = c.step(dt) || loose;
-      const m = c.mesh.material, dark = broken.has(id) ? 0.55 : 1;
-      m.color.copy(c.colour).multiplyScalar(dark);
-      m.emissive.setHex(hover === id ? ORANGE : 0).multiplyScalar(0.55);
+      tint[i].copy(c.colour).multiplyScalar(broken.has(c.id) ? 0.55 : 1);
+      glow[i].setHex(hover === c.id ? ORANGE : 0).multiplyScalar(0.55);
     });
     if (loose) writePlugs();
-    device.forEach((d, id) => {
-      const want = broken.has(id) ? 0.42 : hover === id ? 1.28 : 1;
-      d.level = still ? want : damp(d.level, want, 10, dt);
-      d.mat.color.setScalar(d.level);
+    names.forEach((id, i) => {
+      const want = broken.has(id) ? 0.36 : hover === id ? 1.4 : 1;
+      levels[i + 1] = still ? want : damp(levels[i + 1], want, 10, dt);
     });
     for (const d of drawers) {
       d.open = still ? d.want : clamp(d.open + (d.want ? 1 : -1) * dt * 1.5);
       const out = ease(clamp(d.open / 0.55)), lift = ease(clamp((d.open - 0.4) / 0.6));
-      d.tray.position.z = F + 0.48 * out;
+      d.tray.position.z = F + SHELF * out;
+      // The runner between the shelf and the rack goes half as far.
+      d.runner.position.z = F + (SHELF / 2) * out;
       // Shut, the lid lies on the keyboard, its front edge level with the laptop's.
-      d.hinge.rotation.x = mix(Math.PI / 2, -0.1, lift);
-      d.hinge.position.z = mix(-0.4295, -0.423, lift);
+      d.hinge.rotation.x = mix(Math.PI / 2, -0.2, lift);
+      d.hinge.position.set(0, mix(0.001, -0.003, lift), mix(-0.45752, -0.45155, lift));
       d.face.visible = d.open > 0.02;
       d.back.visible = lift < 0.95;
     }
-    const lamp = lights.material.uniforms, pc = device.get('NOC-PC');
-    if (!still) lamp.time.value = (lamp.time.value + dt * 0.09) % 1;
-    lamp.on.value = pc ? clamp((pc.level - 0.45) / 0.5) : 1;
+    const lamp = lights.material.uniforms;
+    if (!still) { lamp.time.value = (lamp.time.value + dt * 0.09) % 1; lamps.material.uniforms.time.value = (lamps.material.uniforms.time.value + dt) % 600; }
+    lamp.on.value = clamp((levels[names.indexOf('NOC-PC') + 1] - 0.45) / 0.5);
     writePackets(still ? 0 : dt);
     figure.pointer.set(aim.x, aim.y * -1);
     figure.update(still ? 0.0001 : dt, camera.position);
@@ -890,7 +958,7 @@ export async function createLab(opts: LabOptions) {
     },
     probe() {
       const f = figure.root.position;
-      return { running, ratio, level, still, packets: packets.count, flowing: flows.filter(x => x.length && x.wait <= 0).length, loose: [...cables.values()].filter(c => c.mode === 'loose').length, figure: { x: f.x, z: f.z }, drawers: drawers.map(d => +d.open.toFixed(2)), screens: drawers.map(d => !!d.face.material.map), covered: drawers.map(d => d.hinge.visible && d.back.visible), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, yaw: +(pose.yaw + drag.yaw).toFixed(3) };
+      return { running, ratio, level, still, packets: packets.count, flowing: flows.filter(x => x.length && x.wait <= 0).length, loose: order.filter(c => c.mode === 'loose').length, lit: CABLES.filter((_, i) => link[i + 1] > 0).map(c => c.id), busy: CABLES.filter((_, i) => link[i + 1] > 1).map(c => c.id), figure: { x: f.x, z: f.z }, drawers: drawers.map(d => +d.open.toFixed(2)), screens: drawers.map(d => !!d.face.material.map), covered: drawers.map(d => d.hinge.visible && d.back.visible), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, yaw: +(pose.yaw + drag.yaw).toFixed(3) };
     },
     dispose() {
       dead = true;
@@ -903,6 +971,73 @@ export async function createLab(opts: LabOptions) {
   };
 }
 export type Lab = Awaited<ReturnType<typeof createLab>>;
+
+/** How far a shelf slides out, and the picture on a laptop's screen: its size and the height of its middle. */
+const SHELF = 0.56, SCREEN = { w: 0.57325, h: 0.33997, y: 0.20266 };
+
+/** Many pieces as one, each point marked with the number of the device it belongs to. */
+function weld(pieces: { name: string; mesh: Mesh }[], number: (name: string) => number): BufferGeometry {
+  const pos: number[] = [], uv: number[] = [], part: number[] = [], idx: number[] = [], v = new Vector3();
+  for (const { name, mesh } of pieces) {
+    const g = mesh.geometry, p = g.attributes.position, t = g.attributes.uv, first = part.length;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+      pos.push(v.x, v.y, v.z);
+      uv.push(t.getX(i), t.getY(i));
+      part.push(number(name));
+    }
+    for (let i = 0; i < g.index!.count; i++) idx.push(g.index!.getX(i) + first);
+    g.dispose();
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+  g.setAttribute('part', new BufferAttribute(new Float32Array(part), 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/** The baked picture, brighter or darker by device. */
+function levelled(map: Texture, levels: Float32Array): Material {
+  const m = new MeshBasicMaterial({ map });
+  m.onBeforeCompile = s => {
+    s.uniforms.level = { value: levels };
+    s.vertexShader = `attribute float part; uniform float level[${levels.length}]; varying float lv;\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlv = level[int(part + 0.5)];');
+    s.fragmentShader = 'varying float lv;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= lv;');
+  };
+  return m;
+}
+
+/** Lit cable, each in its own colour, with the feeds fading out at the ceiling. */
+function corded(tint: Color[], glow: Color[]): Material {
+  const m = new MeshLambertMaterial({ transparent: true });
+  m.onBeforeCompile = s => {
+    s.uniforms.tint = { value: tint };
+    s.uniforms.glow = { value: glow };
+    s.vertexShader = `attribute float who, shade; uniform vec3 tint[${tint.length}], glow[${tint.length}]; varying vec4 own; varying vec3 lit;\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nown = vec4(tint[int(who + 0.5)], shade); lit = glow[int(who + 0.5)];');
+    s.fragmentShader = 'varying vec4 own; varying vec3 lit;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor *= own;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lit;');
+  };
+  return m;
+}
+
+/** A small flat light for each one the equipment has: whose, on which cable, what sort, and its own beat. */
+function lampsGeometry(names: string[]) {
+  const pos: number[] = [], lamp: number[] = [], idx: number[] = [], sort: Record<string, number> = { on: 0, link: 0, act: 1, disk: 2, blue: 3 };
+  (layout.leds as [number, number, number, number, number, string, string, string][]).forEach(([x, y, z, w, h, device, cable, kind], i) => {
+    if (!(kind in sort)) return;
+    const first = pos.length / 3;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      pos.push(x + (a * w) / 2, y + (b * h) / 2, z);
+      lamp.push(names.indexOf(device) + 1, cable ? CABLES.findIndex(c => c.id === cable) + 1 : 0, sort[kind], (i * 0.618) % 1);
+    }
+    idx.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('lamp', new BufferAttribute(new Float32Array(lamp), 4));
+  g.setIndex(idx);
+  return g;
+}
 
 /** Rings for the fans and strips for the rest: colour, strength across the band, opacity. */
 function lightsGeometry() {

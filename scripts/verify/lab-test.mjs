@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { Page, sleep } from './cdp.mjs';
 import { BASE, suite, until } from './fixtures.mjs';
-import { DRILLS, RECORDED, STREAMS, route, status } from '../../src/lab/network.ts';
+import { CABLES, DRILLS, RECORDED, STREAMS, route, status } from '../../src/lab/network.ts';
 
 const [, w, h, m] = /^(\d+)x(\d+)(m?)$/.exec(process.argv[2] ?? '1440x900');
 const VP = { width: +w, height: +h, dpr: m ? 2 : 1, mobile: !!m };
@@ -23,6 +23,13 @@ const press = async (p, js) => {
   await p.eval(`(() => { const e = ${js}, r = e.getBoundingClientRect(); if (r.top < 64 || r.bottom > innerHeight) e.scrollIntoView({ block: 'end', behavior: 'instant' }); return 1; })()`);
   const c = await p.eval(`(() => { const r = (${js}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   await p.click(c.x, c.y);
+};
+// The lights beside the sockets, as they should be: lit where a cable is in and
+// both its ends are up, and flickering where a stream uses it.
+const lights = (s, off) => {
+  const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  const up = CABLES.filter(c => ![c.id, c.a, c.b].some(x => off.has(x))).map(c => c.id), used = new Set(STREAMS.flatMap(x => route(x, off)?.map(h => h.cable) ?? []));
+  return same(s.lit, up) && same(s.busy, up.filter(id => used.has(id)));
 };
 const said = p => p.eval(`document.querySelector('#home [role="status"]').innerText.replace(/\\s+/g, ' ').trim()`);
 const jump = (p, y) => p.eval(`window.scrollTo({ top: ${y}, behavior: 'instant' }), 1`);
@@ -38,7 +45,8 @@ const first = await p.eval(`(() => {
   const seen = e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth && e.contains(document.elementFromPoint(x, y)); };
   const b = [...document.querySelectorAll('#home button, #home a')].map(e => [e.innerText.trim(), seen(e)]);
   const n = document.querySelector('#name').getBoundingClientRect();
-  return { name: n.top >= 40 && n.bottom < innerHeight && n.right <= innerWidth, main: b.filter(x => /Break something|See my work/.test(x[0])), drills: b.filter(x => ${JSON.stringify(DRILLS.map(d => RECORDED[d].button))}.includes(x[0])), h: document.querySelector('#home').getBoundingClientRect().height };
+  // On screen is not enough: the bar once lay over the top half of the letters on a sideways phone.
+  return { name: n.top >= document.querySelector('nav[aria-label="Main"]').getBoundingClientRect().bottom && n.bottom < innerHeight && n.right <= innerWidth, main: b.filter(x => /Break something|See my work/.test(x[0])), drills: b.filter(x => ${JSON.stringify(DRILLS.map(d => RECORDED[d].button))}.includes(x[0])), h: document.querySelector('#home').getBoundingClientRect().height };
 })()`);
 check('the name and both buttons are in the first screen', first.main.length === 2 && first.main.every(x => x[1]) && first.name, JSON.stringify(first));
 check('all five tested failures have a button', first.drills.length === 5, JSON.stringify(first.drills));
@@ -46,8 +54,9 @@ check('all five tested failures have a button', first.drills.length === 5, JSON.
 if (local) {
   const s = await probe(p);
   check('every stream is running', s.flowing === STREAMS.length && s.packets > 20, JSON.stringify(s));
+  check('every socket in use has its light on', s.lit.length === CABLES.length && s.busy.length > 10 && lights(s, new Set()), JSON.stringify({ lit: s.lit.length, busy: s.busy.length }));
   // Budgets: a laptop with integrated graphics has to draw this at 60.
-  check('the scene is inside its budget (90 draws, 120k triangles)', s.calls <= 90 && s.triangles <= 120000, JSON.stringify({ calls: s.calls, triangles: s.triangles }));
+  check('the scene is inside its budget (24 draws, 100k triangles)', s.calls <= 24 && s.triangles <= 100000, JSON.stringify({ calls: s.calls, triangles: s.triangles }));
 }
 
 // ── each recorded failure, from its button. None of them may move the page.
@@ -63,6 +72,7 @@ for (const id of DRILLS) {
   if (local) {
     const s = await probe(p), through = STREAMS.filter(x => route(x, new Set([id]))).length;
     check(`${id}: the drawing runs the streams the network can carry`, s.flowing === through, `${s.flowing} of ${through}`);
+    check(`${id}: the lights go out where the link is down, and only there`, lights(s, new Set([id])), JSON.stringify(s.lit));
     check(`${id}: a cut cable hangs loose, a device does not drop one`, s.loose === (/^L\d/.test(id) ? 1 : 0), String(s.loose));
   }
   check(`${id}: a label is on the part, inside the window`, await p.eval(`(() => { const t = [...document.querySelectorAll('.lab-tag')]; if (t.length !== 1) return false; const r = t[0].getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && getComputedStyle(t[0]).opacity === '1'; })()`));
@@ -145,7 +155,7 @@ for (let i = 0; i < 4; i++) {
     return { on: on.map(x => a.indexOf(x)), name: on[0]?.querySelector('h3').innerText, clear: r && nav && r.bottom <= nav.top + 1, seen: foot.bottom <= innerHeight + 1 && r.top >= 0, pin: Math.round(document.querySelector('[data-pin]').getBoundingClientRect().top) };
   })()`);
   check(`work ${i + 1}: one project shows, clear of the row under it, all on screen`, s.on.length === 1 && s.on[0] === i && s.clear && s.seen && s.pin === 0, JSON.stringify(s));
-  if (local) { const d = await probe(p); check(`work ${i + 1}: its drawer is open with its picture on it, the others shut`, d.drawers.every((o, k) => (k === i ? o > 0.98 : o < 0.02)) && d.screens[i], JSON.stringify(d.drawers)); check(`work ${i + 1}: every other laptop is closed, not left as a bare keyboard`, d.covered.every((c, k) => c === (k !== i)), JSON.stringify(d.covered)); check(`work ${i + 1}: the racks nobody can see are not drawn`, d.calls <= 40 && d.triangles < 60000, JSON.stringify({ calls: d.calls, triangles: d.triangles })); }
+  if (local) { const d = await probe(p); check(`work ${i + 1}: its drawer is open with its picture on it, the others shut`, d.drawers.every((o, k) => (k === i ? o > 0.98 : o < 0.02)) && d.screens[i], JSON.stringify(d.drawers)); check(`work ${i + 1}: every other laptop is closed, not left as a bare keyboard`, d.covered.every((c, k) => c === (k !== i)), JSON.stringify(d.covered)); check(`work ${i + 1}: the racks nobody can see are not drawn`, d.calls <= 28 && d.triangles < 10000, JSON.stringify({ calls: d.calls, triangles: d.triangles })); }
 }
 await p.eval(`document.querySelector('#projects button').click(), 1`); await sleep(1600);
 check('the names under the work go to their project', await p.eval(`[...document.querySelectorAll('#projects article')].findIndex(x => getComputedStyle(x).visibility === 'visible')`) === 0);
