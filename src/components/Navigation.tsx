@@ -74,7 +74,7 @@ export function Navigation() {
 
   return (
     <nav aria-label="Main" className="fixed top-0 z-50 w-full bg-background">
-      <div className="page-gutter mx-auto flex h-16 max-w-[1600px] items-center gap-2">
+      <div className="page-gutter mx-auto flex h-16 max-w-[1600px] items-center gap-2 short:h-[52px]">
         {/* On the home page the name is already on the screen, at full size. */}
         <Link
           to="/"
