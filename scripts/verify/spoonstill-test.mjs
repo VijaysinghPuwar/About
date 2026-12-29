@@ -3,7 +3,7 @@
 //
 //   node scripts/verify/spoonstill-test.mjs             against http://localhost:4173
 import { Page, sleep } from './cdp.mjs';
-import { BASE, suite, until } from './fixtures.mjs';
+import { BASE, arrive, suite, until } from './fixtures.mjs';
 import { LENGTH, SCENES, STARTS } from '../../src/components/spoonstill/demo.ts';
 
 const { check, done } = suite();
@@ -22,8 +22,9 @@ const open = async (vp, before) => {
   await page.send('Network.enable');
   page.films = [];
   page.on('Network.requestWillBeSent', e => { if (/\.mp4/.test(e.request.url)) page.films.push(e.request.url.split('/').pop()); });
-  if (before) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: before });
-  await page.goto(URL_, { settle: 400 });
+  // The suites share one browser, and one before this may have left less motion switched on.
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.removeItem('motion'); } catch { /* about:blank has none. */ } ${before ?? ''}` });
+  await arrive(page, URL_, '#download');
   return page;
 };
 
@@ -89,7 +90,7 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 393, height: 65
   await press(page, `[...document.querySelectorAll('main a')].find(a => a.getAttribute('href') === '#download')`); await sleep(1500);
   const h = `document.querySelector('#download h2').getBoundingClientRect().top`;
   check(`${at} download: the button goes to it, clear of the bar`, await page.eval(`${h} >= 60 && ${h} < 200 && location.hash === '#download'`), String(await page.eval(h)));
-  await page.goto('about:blank', { settle: 100 }); await page.goto(URL_ + '#download', { settle: 1200 });
+  await page.goto('about:blank', { settle: 100 }); await arrive(page, URL_ + '#download', '#download', 1200);
   check(`${at} download: a link straight to it opens there`, await page.eval(`${h} >= 60 && ${h} < 200`), String(await page.eval(h)));
   const files = await page.eval(`[...document.querySelectorAll('#download a')].map(a => a.href)`);
   check(`${at} download: one installer for each system, always the newest`, files.filter(f => /\/releases\/latest\/download\/spoonstill-(macOS\.dmg|Windows-Installer\.exe)$/.test(f)).length === 2, files.join(' '));

@@ -60,6 +60,28 @@ export function HowItIsBuilt({ p }: { p: PortfolioProject }) {
   );
 }
 
+export interface Lesson { to: string; name: string; text: string; image: string; w: number; h: number }
+
+/** The site's own video or book about the project. */
+export const Learn = ({ title, items }: { title: string; items: Lesson[] }) => (
+  <section className="mt-16">
+    <h2 className="text-[20px] font-semibold [font-stretch:108%]">{title}</h2>
+    <ul className="mt-5 grid gap-x-[4vw] gap-y-6 wide:grid-cols-2">
+      {items.map(l => (
+        <li key={l.to}>
+          <Link to={l.to} className="group grid grid-cols-[128px_minmax(0,1fr)] items-center gap-5 sm:grid-cols-[192px_minmax(0,1fr)]">
+            <span className="flex aspect-video items-center justify-center overflow-hidden rounded-[4px] bg-secondary"><img src={l.image} alt="" width={l.w} height={l.h} loading="lazy" className="h-full w-auto" /></span>
+            <span>
+              <span className="block text-[18px] font-semibold leading-snug group-hover:underline group-hover:decoration-signal group-hover:underline-offset-4">{l.name}</span>
+              <span className="mt-0.5 block text-[16px] text-muted-foreground">{l.text}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
 export function NextProject({ p }: { p: PortfolioProject }) {
   const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
   return (

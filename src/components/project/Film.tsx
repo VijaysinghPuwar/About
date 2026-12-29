@@ -1,20 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { isReducedMotion } from '@/lib/motion';
-import { LENGTH, SCENES, STARTS } from './demo';
 
-/** The poster is this frame, so the silent preview starts without a jump. */
-const POSTER_AT = 1.2;
+export interface Scene { seconds: number; picture: string; /** Read out. */ label: string; /** Shown under the picture. */ name: React.ReactNode }
+interface FilmProps {
+  src: string;
+  /** For a phone. */
+  small: string;
+  poster: string;
+  /** The poster is the frame at this second, so the silent preview starts without a jump. */
+  posterAt: number;
+  label: string;
+  scenes: readonly Scene[];
+  silent?: boolean;
+  children: React.ReactNode;
+}
 
 /*
-  The film, and the six pictures it was made from. It plays without sound when
-  it is on screen, and with sound when somebody asks.
+  A film, and a strip of its scenes, each as wide as it is long. It plays without
+  sound when it is on screen, and with sound when somebody asks.
 
   It is fetched whole and played from memory. The site's host answers a request
   for part of a file with all of it: Safari will not play a video from such a
   server, and no browser can jump to a place it has not reached yet.
 */
-export function Film() {
+export function Film({ src, small, poster, posterAt, label, scenes, silent, children }: FilmProps) {
+  const [starts, length] = useMemo(() => [scenes.map((_, i) => scenes.slice(0, i).reduce((sum, s) => sum + s.seconds, 0)), scenes.reduce((sum, s) => sum + s.seconds, 0)], [scenes]);
   const video = useRef<HTMLVideoElement>(null), marker = useRef<HTMLDivElement>(null);
   const file = useRef<Promise<string> | null>(null), made = useRef(''), leaving = useRef(new AbortController());
   const [scene, setScene] = useState(0);
@@ -27,7 +38,7 @@ export function Film() {
   /** The film in the player, fetched once. */
   const load = useCallback(async () => {
     file.current ??= (async () => {
-      const r = await fetch(Math.min(window.innerWidth, window.innerHeight) < 500 ? '/projects/spoonstill/film-small.mp4' : '/projects/spoonstill/film.mp4', { signal: leaving.current.signal });
+      const r = await fetch(Math.min(window.innerWidth, window.innerHeight) < 500 ? small : src, { signal: leaving.current.signal });
       if (!r.ok) throw new Error(String(r.status));
       return URL.createObjectURL(await r.blob());
     })();
@@ -39,7 +50,7 @@ export function Film() {
       file.current = null;
       return false;
     }
-  }, []);
+  }, [src, small]);
 
   const start = useCallback(async (at: number | null, withSound: boolean) => {
     const v = video.current!;
@@ -66,7 +77,7 @@ export function Film() {
     const seen = new IntersectionObserver(([e]) => {
       if (!v.muted) return;
       if (!e.isIntersecting) return v.pause();
-      if (!stopped.current && !isReducedMotion() && !saver) void start(made.current ? null : POSTER_AT, false);
+      if (!stopped.current && !isReducedMotion() && !saver) void start(made.current ? null : posterAt, false);
     }, { threshold: 0.35 });
     seen.observe(v);
     if (leaving.current.signal.aborted) leaving.current = new AbortController();
@@ -78,16 +89,16 @@ export function Film() {
       made.current = '';
       file.current = null;
     };
-  }, [start]);
+  }, [start, posterAt]);
 
   // The mark over the pictures, moved only while the film does.
   useEffect(() => {
     const v = video.current!;
     let frame = 0;
     const show = () => {
-      const t = Math.min(v.currentTime, LENGTH);
-      marker.current!.style.transform = `translateX(${(t / LENGTH) * 100}%)`;
-      setScene(STARTS.filter(s => s <= t + 0.02).length - 1);
+      const t = Math.min(v.currentTime, length);
+      marker.current!.style.transform = `translateX(${(t / length) * 100}%)`;
+      setScene(starts.filter(s => s <= t + 0.02).length - 1);
     };
     const tick = () => { show(); frame = requestAnimationFrame(tick); };
     const on = () => { setPlaying(true); cancelAnimationFrame(frame); tick(); };
@@ -97,7 +108,7 @@ export function Film() {
       cancelAnimationFrame(frame);
       v.removeEventListener('play', on); v.removeEventListener('pause', off); v.removeEventListener('ended', off); v.removeEventListener('seeked', show);
     };
-  }, []);
+  }, [starts, length]);
 
   const toggleSound = () => {
     if (!sound) return void start(0, true);
@@ -108,12 +119,12 @@ export function Film() {
   const togglePlay = () => {
     const v = video.current!;
     if (!v.paused) { stopped.current = true; return v.pause(); }
-    void start(!made.current ? POSTER_AT : v.ended ? 0 : null, sound);
+    void start(!made.current ? posterAt : v.ended ? 0 : null, sound);
   };
   // Only there does the browser's own player show: an iPhone brings its own.
   const fill = async () => {
     const v = video.current! as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-    if (!made.current) await start(POSTER_AT, sound);
+    if (!made.current) await start(posterAt, sound);
     if (!v.requestFullscreen) return v.webkitEnterFullscreen?.();
     v.controls = true;
     v.addEventListener('fullscreenchange', function over() {
@@ -127,19 +138,19 @@ export function Film() {
   return (
     <figure>
       <div className="relative overflow-hidden rounded-md bg-black">
-        <video ref={video} className="block aspect-video w-full" poster="/projects/spoonstill/poster.webp" width={1280} height={720} preload="none" muted loop playsInline aria-label="A 29-second film made with Spoonstill, about a boy who builds a raft" />
+        <video ref={video} className="block aspect-video w-full" poster={poster} width={1280} height={720} preload="none" muted loop playsInline aria-label={label} />
         <p role="status" className={state === 'idle' ? 'sr-only' : 'absolute right-3 top-3 rounded-md bg-foreground px-3 py-1.5 text-[14px] text-background'}>
           {state === 'loading' ? 'Loading the film' : state === 'failed' ? 'The film did not load. Press play to try again.' : ''}
         </p>
       </div>
 
       <div className="relative mt-2">
-        <ol className="grid gap-[3px]" style={{ gridTemplateColumns: SCENES.map(([s]) => `minmax(0, ${s}fr)`).join(' ') }}>
-          {SCENES.map(([seconds, line, picture], i) => (
-            <li key={line}>
-              <button type="button" onClick={() => void start(STARTS[i] + 0.05, sound)} aria-current={i === scene || undefined} aria-label={`Go to picture ${i + 1}, ${seconds.toFixed(1)} seconds: ${line}`} className="block w-full text-left">
-                <img src={picture} alt="" width={400} height={224} className={`h-12 w-full rounded-[3px] object-cover transition-opacity sm:h-16 ${i === scene ? '' : 'opacity-55'}`} />
-                <span className={`mt-1 block text-[13px] tabular-nums ${i === scene ? 'font-semibold' : 'text-muted-foreground'}`}>{seconds.toFixed(1)}<span className="hidden xs:inline"> s</span></span>
+        <ol className="grid gap-[3px]" style={{ gridTemplateColumns: scenes.map(s => `minmax(0, ${s.seconds}fr)`).join(' ') }}>
+          {scenes.map((s, i) => (
+            <li key={s.picture}>
+              <button type="button" onClick={() => void start(starts[i] + 0.05, sound)} aria-current={i === scene || undefined} aria-label={s.label} className="block w-full text-left">
+                <img src={s.picture} alt="" width={400} height={224} className={`h-12 w-full rounded-[3px] object-cover transition-opacity sm:h-16 ${i === scene ? '' : 'opacity-55'}`} />
+                <span className={`mt-1 block text-[12px] leading-tight tracking-[-0.02em] xs:text-[13px] xs:tracking-normal tabular-nums ${i === scene ? 'font-semibold' : 'text-muted-foreground'}`}>{s.name}</span>
               </button>
             </li>
           ))}
@@ -151,9 +162,11 @@ export function Film() {
 
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
         <div className="flex gap-2">
-          <button type="button" onClick={toggleSound} className="btn-signal inline-flex h-11 min-w-[168px] items-center justify-center gap-2 rounded-md px-4 text-[15px]">
-            {sound ? <VolumeX className="h-[18px] w-[18px]" aria-hidden="true" /> : <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" />} {sound ? 'Sound off' : 'Play with sound'}
-          </button>
+          {!silent && (
+            <button type="button" onClick={toggleSound} className="btn-signal inline-flex h-11 min-w-[168px] items-center justify-center gap-2 rounded-md px-4 text-[15px]">
+              {sound ? <VolumeX className="h-[18px] w-[18px]" aria-hidden="true" /> : <Volume2 className="h-[18px] w-[18px]" aria-hidden="true" />} {sound ? 'Sound off' : 'Play with sound'}
+            </button>
+          )}
           <button type="button" onClick={togglePlay} aria-label={playing ? 'Pause the film' : 'Play the film'} className="btn-outline inline-flex h-11 w-11 items-center justify-center rounded-md">
             {playing ? <Pause className="h-[18px] w-[18px]" aria-hidden="true" /> : <Play className="h-[18px] w-[18px]" aria-hidden="true" />}
           </button>
@@ -161,7 +174,7 @@ export function Film() {
             <Maximize className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
         </div>
-        <figcaption className="min-w-0 flex-1 basis-[300px] text-[16px] leading-[1.45] text-muted-foreground">Six pictures and six lines of text went in. Each picture stays for exactly as long as its line takes to say.</figcaption>
+        <figcaption className="min-w-0 flex-1 basis-[300px] text-[16px] leading-[1.45] text-muted-foreground">{children}</figcaption>
       </div>
     </figure>
   );
