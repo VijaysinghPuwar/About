@@ -129,3 +129,10 @@ export async function until(page, expression, ms = 8000) {
   }
   return null;
 }
+
+/** Opens a page and waits for its own code, which comes after the site's: over a real network it is not there yet when the site is. */
+export async function arrive(page, url, selector, settle = 400) {
+  await page.goto(url, { settle: 0 });
+  if (!await until(page, `!!document.querySelector(${JSON.stringify(selector)})`, 15000)) throw new Error(`${url} did not arrive`);
+  await new Promise(r => setTimeout(r, settle));
+}

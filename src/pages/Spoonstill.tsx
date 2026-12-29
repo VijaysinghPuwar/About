@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowDownToLine } from 'lucide-react';
 import { PageHead } from '@/components/PageHead';
-import { AllWork, HowItIsBuilt, NextProject, Out, Results } from '@/components/project/parts';
-import { Film } from '@/components/spoonstill/Film';
+import { Film, type Scene } from '@/components/project/Film';
+import { AllWork, HowItIsBuilt, Learn, NextProject, Out, Results } from '@/components/project/parts';
+import { SCENES } from '@/components/spoonstill/demo';
 import { Layers } from '@/components/spoonstill/Layers';
 import { VISUALS, getProject, splitTitle } from '@/lib/projects';
 import '@/styles/spoonstill.css';
@@ -16,6 +16,12 @@ import '@/styles/spoonstill.css';
 
 const p = getProject('spoonstill')!;
 const LATEST = `${p.links.demo}/download/`;
+
+const PICTURES: Scene[] = SCENES.map(([seconds, line, picture], i) => ({
+  seconds, picture,
+  label: `Go to picture ${i + 1}, ${seconds.toFixed(1)} seconds: ${line}`,
+  name: <>{seconds.toFixed(1)}<span className="hidden xs:inline"> s</span></>,
+}));
 
 const CHOICES = [
   ['Voice', 'Your own recordings, about 310 online voices, or 27 that work offline.'],
@@ -55,7 +61,9 @@ export default function Spoonstill() {
             <Out href={p.links.github!}>Source code</Out>
           </div>
         </div>
-        <Film />
+        <Film src="/projects/spoonstill/film.mp4" small="/projects/spoonstill/film-small.mp4" poster="/projects/spoonstill/poster.webp" posterAt={1.2} scenes={PICTURES} label="A 29-second film made with Spoonstill, about a boy who builds a raft">
+          Six pictures and six lines of text went in. Each picture stays for exactly as long as its line takes to say.
+        </Film>
       </header>
 
       <section className={section}>
@@ -101,22 +109,7 @@ export default function Spoonstill() {
         <HowItIsBuilt p={p} />
       </section>
 
-      <section className="mt-16">
-        <h2 className="text-[20px] font-semibold [font-stretch:108%]">See how the code works</h2>
-        <ul className="mt-5 grid gap-x-[4vw] gap-y-6 wide:grid-cols-2">
-          {LEARN.map(l => (
-            <li key={l.to}>
-              <Link to={l.to} className="group grid grid-cols-[128px_minmax(0,1fr)] items-center gap-5 sm:grid-cols-[192px_minmax(0,1fr)]">
-                <span className="flex aspect-video items-center justify-center overflow-hidden rounded-[4px] bg-secondary"><img src={l.image} alt="" width={l.w} height={l.h} loading="lazy" className="h-full w-auto" /></span>
-                <span>
-                  <span className="block text-[18px] font-semibold leading-snug group-hover:underline group-hover:decoration-signal group-hover:underline-offset-4">{l.name}</span>
-                  <span className="mt-0.5 block text-[16px] text-muted-foreground">{l.text}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Learn title="See how the code works" items={LEARN} />
 
       <NextProject p={p} />
     </article>

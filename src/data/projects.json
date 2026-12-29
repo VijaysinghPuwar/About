@@ -54,23 +54,25 @@
   {
     "id": "breachscope",
     "title": "BreachScope: Live Threat Intelligence Map",
-    "description": "A live map of public threat-intelligence reports. A Go API collects six free feeds and places every reported address; a React front end shows each record with its source, its licence and how precise its location is.",
+    "description": "A live globe of cyber threats reported by public security feeds. Every record says who reported it, when, and how precise its location is.",
     "category": "Threat Intelligence",
     "tech": [
       "Go",
       "React",
       "TypeScript",
       "MapLibre GL",
+      "three.js",
       "Vercel"
     ],
     "year": "2026",
     "status": "live",
     "featured": true,
     "keyResults": [
-      "In a local load test the API served 20,000 requests at 200 concurrent with zero errors and zero data races",
-      "Pulls C2 servers, malware hosts, scanners, exploited CVEs and breaches from ThreatFox, URLhaus, Feodo Tracker, SANS DShield, CISA KEV and Have I Been Pwned",
-      "The API serialises and compresses its snapshot once per refresh (1.4 MB to 175 KB) and the CDN serves it, so more visitors do not mean more requests to the feeds",
-      "Hosted on free plans, at $0 a month"
+      "In a local load test the API served 20,000 requests at 200 at a time, with no errors",
+      "More than 300 tests run on every push: the Go API with its race detector, and the page in Chromium, Firefox and WebKit",
+      "Visitors never add load to the feeds. Each feed is asked at most once every 5 to 60 minutes, and everyone shares one cached snapshot",
+      "An unchanged snapshot is not sent again: the API answers 304 and the page redraws nothing",
+      "The map and the space view share one renderer and one camera, so zooming out never cuts to another scene"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/BreachScope",
@@ -82,13 +84,14 @@
       "Threat intelligence",
       "Data provenance",
       "Geolocation",
+      "WebGL",
       "Load testing"
     ],
     "notes": {
       "constraint": "Free IP location data names a city but publishes no accuracy for it, and some addresses resolve only to a country.",
       "choice": "Every record says how precise its location is. When only the country is known the whole country is shaded, because a dot at its centre would mark a place nobody reported.",
-      "tested": "Go race tests, Vitest, and Playwright with axe at four screen sizes, plus the load test above.",
-      "limits": "An IP address locates a network, not a person. The load figures come from my own machine, not from live traffic. The PostgreSQL store is written but the live site does not use it yet."
+      "tested": "The Go tests run with the race detector and against a real PostgreSQL. The page has 198 unit tests and 104 browser tests, with an accessibility check, in Chromium and for the main journeys in Firefox and WebKit. The load test ran on my own machine.",
+      "limits": "A record is a report, not an attack we watched happen, and an address locates a network, not a person. Three of the seven feeds are off on the live site until they have a key. The PostgreSQL history is written, but the live site does not use it."
     }
   },
   {

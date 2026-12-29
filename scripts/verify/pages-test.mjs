@@ -94,7 +94,7 @@ for (const vp of [PHONE, LAPTOP]) {
     await page.goto(BASE + `/work/${p.id}`, { settle: 350 });
     await page.eval(`document.querySelector('main details')?.setAttribute('open', ''), 1`);
     const d = await page.eval(`(async () => {
-      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"], a[href^="/videos/"]')], any = m.querySelector('article img');
+      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"]:not([data-credit]), a[href^="/videos/"]')], any = m.querySelector('article img');
       // The first that is described: a small picture inside a labelled button is not.
       const img = [...m.querySelectorAll('article img')].find(i => i.alt) ?? any;
       if (img) { img.loading = 'eager'; await img.decode().catch(() => {}); }

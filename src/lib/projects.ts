@@ -22,7 +22,7 @@ export const FEATURED_ORDER = ['recap-verse', 'r2dock', 'breachscope', 'trustkar
 export const FEATURED: { id: string; line: string; fact: string }[] = [
   { id: 'recap-verse', line: 'Turns manga chapters into narrated videos. I built it and run it alone.', fact: 'More than 2,000 tests run on every pull request.' },
   { id: 'r2dock', line: 'A desktop app for Cloudflare R2. Uploads resume after a crash.', fact: 'About 630 tests run on Windows, macOS and Linux.' },
-  { id: 'breachscope', line: 'A live map of threat reports from six public feeds.', fact: 'Served 20,000 requests in a local load test, with no errors.' },
+  { id: 'breachscope', line: 'A live globe of threat reports from public security feeds.', fact: 'Served 20,000 requests in a local load test, with no errors.' },
   { id: 'trustkart', line: 'A full store with a virtual wallet.', fact: 'In a local test, 12 shoppers raced for the last 3 units. 3 sold, 9 were refused.' },
 ];
 
@@ -36,7 +36,7 @@ export interface Visual { src: string; w: number; h: number; alt: string }
 export const VISUALS: Record<string, Visual> = {
   'recap-verse': { src: '/projects/recap-verse.webp', w: 1440, h: 854, alt: 'The Recap Verse home page: “Turn a manga chapter into a narrated recap video”, beside a sample video.' },
   r2dock: { src: '/projects/r2dock.webp', w: 1440, h: 854, alt: 'R2Dock showing a bucket of files, the details of one of them, and an upload in progress.' },
-  breachscope: { src: '/projects/breachscope.webp', w: 1440, h: 854, alt: 'The BreachScope globe with reported addresses marked across Europe, Africa and Asia.' },
+  breachscope: { src: '/projects/breachscope.webp', w: 1440, h: 854, alt: 'The BreachScope globe with reported addresses marked across North America.' },
   trustkart: { src: '/projects/trustkart.webp', w: 1440, h: 854, alt: 'The TrustKart store front with a wallet balance, search and product categories.' },
   spoonstill: { src: '/projects/spoonstill/share.webp', w: 1280, h: 720, alt: 'A frame of a film made with Spoonstill: a boy holds the mast of a raft in a storm, with the subtitle “The sail tore, and the sea tossed his raft like a toy.”' },
   'ospf-multi-area-lab': { src: '/projects/ospf-multi-area-lab.webp', w: 1600, h: 934, alt: 'The lab’s eight routers in a backbone area and three others, with an ISP and a partner network.' },
