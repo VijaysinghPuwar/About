@@ -29,6 +29,7 @@ function Still({ view, ready }: { view: 'hero' | 'contact'; ready: boolean }) {
         <img
           src={`/lab/${view}.webp`}
           alt=""
+          data-audit-skip /* wider than the screen on purpose; the page is not */
           {...(view === 'hero' ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
           className={cn('pointer-events-none absolute max-w-none transition-opacity duration-500', ready && 'opacity-0')}
           style={{ left: `${-x * 100}%`, top: `${-y * 100}%`, width: `${100 + x * 200}%`, height: `${100 + y * 200}%` }}

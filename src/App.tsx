@@ -19,6 +19,7 @@ import Index from "./pages/Index";
    that is the difference between the hero arriving and the hero waiting. */
 const Work = page(() => import("./pages/Work"));
 const Project = page(() => import("./pages/Project"));
+const Spoonstill = page(() => import("./pages/Spoonstill"));
 const Login = page(() => import("./pages/Login"));
 const AuthCallback = page(() => import("./pages/AuthCallback"));
 const Blocked = page(() => import("./pages/Blocked"));
@@ -81,6 +82,7 @@ const App = () => (
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/work" element={<Work />} />
+                  <Route path="/work/spoonstill" element={<Spoonstill />} />
                   <Route path="/work/:id" element={<Project />} />
                   <Route path="/login" element={<Login />} />
                   <Route path="/auth/callback" element={<AuthCallback />} />

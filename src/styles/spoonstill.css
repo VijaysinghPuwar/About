@@ -1,0 +1,134 @@
+/*
+  One scene of the Spoonstill film, taken apart. Sizes are fractions of the
+  box (`cqw`), so it is the same drawing on a phone and on a wide screen.
+*/
+.sp-box { container-type: inline-size; }
+
+.sp-stage {
+  --w: 57cqw;
+  --step: 10.5cqw;
+  position: relative;
+  height: 66cqw;
+  perspective: 175cqw;
+  perspective-origin: 50% 40%;
+  overflow: clip;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sp-stage[data-held] { cursor: grabbing; }
+
+.sp-rig {
+  --turn-x: -11deg;
+  --turn-y: 33deg;
+  position: absolute;
+  left: 50%;
+  top: 39%;
+  width: var(--w);
+  aspect-ratio: 16 / 9;
+  translate: -50% -50%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.sp-rig[data-apart] { transform: rotateX(var(--turn-x)) rotateY(var(--turn-y)); }
+.sp-stage[data-held] .sp-rig { transition: none; }
+
+.sp-sheet {
+  --z: 0;
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5cqw;
+  transition: transform 0.9s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.3s ease;
+}
+
+.sp-rig[data-apart] .sp-sheet { transform: translateZ(calc(var(--z) * var(--step))); }
+.sp-sheet[data-dim] { opacity: 0.08; }
+.sp-sheet img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+
+.sp-depth { --z: -2; }
+.sp-picture { --z: -1; }
+.sp-camera { --z: 0; }
+.sp-words { --z: 1; }
+.sp-voice { --z: 2; }
+
+.sp-depth, .sp-picture, .sp-frame { box-shadow: 0 0 0 0.45cqw hsl(0 0% 99%), 0 1.6cqw 3.4cqw 0.4cqw hsl(204 20% 7% / 0.3); }
+
+/* The clear sheets: an edge, so that the eye can place them. */
+.sp-camera, .sp-words { box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.75), 0 0 0 1px hsl(var(--border-strong) / 0.7); }
+
+.sp-view {
+  position: absolute;
+  inset: 0;
+  border: 0.7cqw solid hsl(var(--signal));
+  border-radius: 0.5cqw;
+  transform: translate(12.42%, -12.61%) scale(0.7479);
+}
+
+/* Where the film puts it, and at the size it has there. */
+.sp-line {
+  position: absolute;
+  left: 21.04%;
+  top: 78.15%;
+  width: 57.97%;
+  height: 17.59%;
+  background: url('/projects/spoonstill/words.webp') 0 0 / 100% 100%;
+}
+
+.sp-word {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: url('/projects/spoonstill/words-lit.webp') 0 0 / 100% 100%;
+}
+
+/* What the page shows when nothing moves. */
+:root[data-motion='reduce'] .sp-word:nth-child(10) { opacity: 1; }
+
+.sp-voice {
+  inset: 106% 0 auto;
+  height: 7.4cqw;
+  overflow: hidden;
+  background: hsl(0 0% 99%);
+  box-shadow: 0 0 0 1px hsl(var(--border-strong) / 0.7), 0 1.2cqw 2.4cqw hsl(204 20% 7% / 0.22);
+}
+
+/* Clear of the number at its left end. */
+.sp-track { position: absolute; inset: 0 0.8cqw 0 5cqw; overflow: hidden; }
+.sp-voice .sp-tag { height: 100%; border-radius: 0.5cqw 0 0 0.5cqw; }
+.sp-voice svg { position: absolute; inset: 8% 0; width: 100%; height: 84%; }
+.sp-voice path { fill: none; stroke: hsl(var(--foreground)); stroke-width: 0.52; }
+.sp-now { position: absolute; inset: 0; border-left: 0.5cqw solid hsl(var(--signal)); }
+
+.sp-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max(18px, 3cqw);
+  height: max(18px, 3cqw);
+  border-radius: 0.5cqw 0 0.5cqw 0;
+  background: hsl(var(--signal));
+  color: hsl(var(--signal-ink));
+  font-size: max(12px, 1.9cqw);
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.sp-rig[data-apart] .sp-tag { opacity: 1; }
+
+/* The finished frame, which is what they make. */
+.sp-frame { --z: 0; transition: opacity 0.5s ease 0.35s, transform 0.9s cubic-bezier(0.3, 0, 0.1, 1); }
+.sp-rig[data-apart] .sp-frame { opacity: 0; pointer-events: none; transition-delay: 0s; }
+
+@media (max-width: 639px) {
+  .sp-stage { --w: 60cqw; --step: 11cqw; height: 69cqw; }
+  .sp-track { left: 6.5cqw; }
+}

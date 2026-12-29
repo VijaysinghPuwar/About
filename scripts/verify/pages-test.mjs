@@ -93,8 +93,11 @@ for (const vp of [PHONE, LAPTOP]) {
   for (const p of projects) {
     await page.goto(BASE + `/work/${p.id}`, { settle: 350 });
     await page.eval(`document.querySelector('main details')?.setAttribute('open', ''), 1`);
-    const d = await page.eval(`(() => {
-      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"], a[href^="/videos/"]')], img = m.querySelector('article > * img, article img');
+    const d = await page.eval(`(async () => {
+      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"], a[href^="/videos/"]')], any = m.querySelector('article img');
+      // The first that is described: a small picture inside a labelled button is not.
+      const img = [...m.querySelectorAll('article img')].find(i => i.alt) ?? any;
+      if (img) { img.loading = 'eager'; await img.decode().catch(() => {}); }
       return { text: m.textContent, links: out.map(a => a.getAttribute('href')).sort(), newTab: out.filter(a => a.target).every(a => a.relList.contains('noopener')),
         picture: !img || (img.complete && img.naturalWidth > 0 && !!img.alt), wide: document.documentElement.scrollWidth - innerWidth };
     })()`);
