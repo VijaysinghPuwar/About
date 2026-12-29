@@ -142,43 +142,53 @@
   },
   {
     "id": "spoonstill",
-    "title": "Spoonstill: Batch Photo-and-Narration Video Renderer",
-    "description": "A batch renderer that turns a folder of stills and narration into one MP4, giving each image Ken Burns motion and cutting each scene on the length of its narration. A Rust workspace driving FFmpeg, with a CLI as the complete control surface and a thin Tauri desktop window on top.",
+    "title": "Spoonstill: Turns Pictures and Narration into a Film",
+    "description": "Give it a folder of pictures and the words that go with them. It reads the words aloud, moves a camera over each picture, adds subtitles and joins it all into one film. For macOS and Windows.",
     "category": "Application Development",
     "tech": [
       "Rust",
       "FFmpeg",
       "Tauri 2",
+      "Kokoro",
+      "Piper",
       "Edge TTS",
       "GitHub Actions",
       "Bash",
       "PowerShell"
     ],
     "year": "2026",
-    "status": "in-progress",
+    "status": "released",
     "featured": false,
     "keyResults": [
-      "4K caption rendering cut from 604 ms to 62 ms per cue by rewriting dilate as a sliding-window max and blur as a running sum, with byte-identical output",
-      "Validating a 200-scene project dropped from 11.82 s to 1.31 s (9x) after replacing a flat 20 ms poll with proportional backoff and concurrent probes",
-      "About 78,000 lines of Rust across 6 crates, with 1,114 test functions and 40 end-to-end checks that render real media through FFmpeg",
-      "208 numbered decisions in the log, each with its evidence. Architecture rules are enforced by tests that fail the build",
-      "Every push runs a dependency audit, the full test suite on macOS and Windows, both install scripts, and the app updating itself on both systems",
-      "Three render logs showed the free voice service cutting off after 335 to 390 lines whatever the request rate, so renders wait out the limit instead of failing"
+      "A 50-minute film of 572 scenes took 14 minutes to make, at 1080p on an M2 Pro with the narration already recorded",
+      "Making that film again with nothing changed took 27 seconds, because every finished scene is kept",
+      "More than 1,400 tests run on macOS and Windows on every push, and 42 more checks render real films",
+      "Stopping a render loses nothing. Finished scenes are used again, and the film is put in place only after it passes its checks",
+      "With the processor encoding, one worker and four workers write byte-identical files",
+      "The app updates itself: it checks the signature first and never installs over a render. CI tests that on both systems",
+      "More than 220 numbered decisions are written down, each with the evidence behind it"
     ],
+    "notes": {
+      "constraint": "A narrated film can have hundreds of scenes, and each one has to last exactly as long as its words. In an editor that is hundreds of cuts placed by hand, and placed again when a line changes.",
+      "choice": "The narration is made and measured first, and its length sets the length of the scene. Each scene is then drawn and encoded on its own, so scenes run side by side, are kept one by one, and are joined without encoding a picture twice. The sound is encoded once, as one track, so it does not drift away from the picture.",
+      "tested": "Every push runs the full test suite on macOS and Windows, both install scripts, and the app updating itself. On macOS it also renders real films and checks what comes out.",
+      "limits": "There is no Linux version. The builds are not signed yet, and FFmpeg is installed separately. Subtitles are drawn in Latin, Greek, Cyrillic and Devanagari only, and one long recording is not split into scenes."
+    },
     "links": {
       "github": "https://github.com/VijaysinghPuwar/spoonstill",
       "writeup": null,
-      "demo": null,
+      "demo": "https://github.com/VijaysinghPuwar/spoonstill/releases/latest",
       "video": "/videos/spoonstill-explained"
     },
     "image": "",
     "tags": [
       "Video rendering",
-      "FFmpeg filter graphs",
-      "Performance measurement",
-      "Decision log",
+      "Text to speech",
+      "Subtitles",
+      "Comic and manhwa recaps",
+      "FFmpeg",
       "Cross-platform",
-      "CLI-first"
+      "CLI"
     ]
   },
   {

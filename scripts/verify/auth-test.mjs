@@ -58,7 +58,7 @@ check('signed out, home: backend client not downloaded', !loadedClient(p), p.fil
 check('signed out, home: no request to the backend', p.attempts.length === 0, JSON.stringify(p.attempts));
 const seenSignedOut = await contact(p, 'signed out');
 
-for (const route of ['/work', '/work/r2dock', '/resume', '/videos', '/videos/ospf-course', '/books', '/books/r2dock', '/environment', '/no-such-page']) {
+for (const route of ['/work', '/work/r2dock', '/work/spoonstill', '/resume', '/videos', '/videos/ospf-course', '/books', '/books/r2dock', '/environment', '/no-such-page']) {
   reset(p);
   await p.goto(BASE + route, { settle: 1800 });
   check(`signed out, ${route}: no client, no backend request`, !loadedClient(p) && p.attempts.length === 0, JSON.stringify({ client: loadedClient(p), attempts: p.attempts }));

@@ -72,6 +72,7 @@ const suites = [
   ['the room, large tablet upright', 'lab-test.mjs', '1032x1290m'],
   ['navigation, search, menu, scrolling, keyboard', 'site-test.mjs'],
   ['every page, project, video and book', 'pages-test.mjs'],
+  ['the Spoonstill page: its film and its layers', 'spoonstill-test.mjs'],
   ['backend requests and sign-in', 'auth-test.mjs'],
   ['the reader, every chapter', 'reader-test.mjs'],
   ['layout sweep, every route at every width', 'layout-sweep.mjs'],
