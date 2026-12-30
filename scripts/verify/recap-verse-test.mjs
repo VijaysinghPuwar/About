@@ -34,10 +34,10 @@ const seen = page => page.eval(`(() => {
   const lit = e => { for (let n = e; n && !n.classList.contains('rv-stage'); n = n.parentElement) if (+getComputedStyle(n).opacity < 0.99) return false; return true; };
   const at = e => { const r = e.getBoundingClientRect(); return { l: (r.left - g.left) / g.width, r: (r.right - g.left) / g.width, t: (r.top - g.top) / g.height, b: (r.bottom - g.top) / g.height, w: r.width, h: r.height, text: e.innerText ?? '' }; };
   const list = s => all(s).filter(lit).map(at);
-  return { panels: list('.rv-panel'), sheet: list('.rv-sheet'), cuts: list('.rv-sheet i'), numbers: list('.rv-number'), names: list('.rv-who b'), line: list('.rv-line'), track: list('.rv-track'), seconds: list('.rv-track span'), shapes: list('.rv-shape video'), sizes: list('.rv-shape figcaption'), loaded: all('img').every(i => i.naturalWidth > 0), said: document.querySelector('.rv-box > p').innerText, current: document.querySelectorAll('.rv-steps [aria-current]').length };
+  return { panels: list('.rv-panel'), sheet: list('.rv-sheet'), cuts: list('.rv-sheet i'), numbers: list('.rv-number'), names: list('.rv-who b'), line: list('.rv-line'), track: list('.rv-track'), seconds: list('.rv-track span'), shapes: list('.rv-shape video'), sizes: list('.rv-shape figcaption'), loaded: all('img').every(i => i.naturalWidth > 0), said: document.querySelector('.rv-box > p').innerText, current: document.querySelectorAll('.steps [aria-current]').length };
 })()`);
 /** How far each step's bar has filled, from 0 to 1. */
-const bars = page => page.eval(`[...document.querySelectorAll('.rv-bar i')].map(i => { const m = getComputedStyle(i).transform; return m === 'none' ? 1 : +m.slice(7).split(',')[0]; })`);
+const bars = page => page.eval(`[...document.querySelectorAll('.step-bar i')].map(i => { const m = getComputedStyle(i).transform; return m === 'none' ? 1 : +m.slice(7).split(',')[0]; })`);
 const full = (b, n) => b.length === 7 && b.every((x, i) => i === n || x === (i < n ? 1 : 0));
 /** How hard the edges of the text in these boxes are, on the screen itself. */
 const edges = async (page, sel) => {
@@ -90,7 +90,7 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 393, height: 65
     if (i === 6) check(`${at} Render: wide, tall and square, and apart`, s.sizes.map(x => x.text).join() === '16:9,9:16,1:1' && [16 / 9, 9 / 16, 1].every((r, k) => Math.abs(s.shapes[k].w / s.shapes[k].h / r - 1) < 0.08) && s.shapes[0].r < s.shapes[1].l && s.shapes[1].r < s.shapes[2].l, JSON.stringify(s.shapes));
   }
   check(`${at} steps: seven different sentences`, texts.size === 7);
-  const targets = await page.eval(`[...document.querySelectorAll('.rv-steps button')].map(b => { const r = document.createRange(); r.selectNodeContents(b); const c = r.getBoundingClientRect(), q = b.getBoundingClientRect(); return [q.height, q.right - c.right]; })`);
+  const targets = await page.eval(`[...document.querySelectorAll('.steps button')].map(b => { const r = document.createRange(); r.selectNodeContents(b); const c = r.getBoundingClientRect(), q = b.getBoundingClientRect(); return [q.height, q.right - c.right]; })`);
   check(`${at} steps: easy to press, and no name runs into the next`, targets.length === 8 && targets.every(([h, spare]) => h >= 44 && spare >= -1), JSON.stringify(targets));
   // ── the last step plays the three real videos, and then it goes round again
   const three = `[...document.querySelectorAll('.rv-shape video')]`;

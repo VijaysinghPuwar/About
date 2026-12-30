@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { StepBar } from '@/components/project/StepBar';
 import { useReducedMotion } from '@/lib/motion';
 import { CAST, PANELS, STRIP } from './chapter';
 import '@/styles/recapverse.css';
@@ -13,7 +13,7 @@ const STEPS = [
   { name: 'Voice', text: 'A voice reads the lines, and each picture stays as long as its line.' },
   { name: 'Render', text: 'Your browser makes the video: wide, tall or square.' },
 ];
-const LAST = STEPS.length - 1;
+const NAMES = STEPS.map(s => s.name), LAST = STEPS.length - 1;
 /** How long each step stays, in milliseconds. The last one stays for the whole video. */
 const STAY = [2400, 2800, 2800, 3200, 3200, 3200, 10750];
 
@@ -123,21 +123,7 @@ export function Steps() {
 
   return (
     <div className="rv-box">
-      <ol className="rv-steps">
-        {STEPS.map((s, i) => (
-          <li key={s.name}>
-            <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => go(i)}>
-              <span className="rv-bar"><i ref={el => { bars.current[i] = el; }} data-full={i < step || (i === step && (held || reduce)) || undefined} /></span>
-              {s.name}
-            </button>
-          </li>
-        ))}
-        <li>
-          <button type="button" onClick={run} aria-label={running ? 'Pause the steps' : 'Play the steps'} className="rv-run">
-            {running ? <Pause className="h-[18px] w-[18px]" aria-hidden="true" /> : <Play className="h-[18px] w-[18px]" aria-hidden="true" />}
-          </button>
-        </li>
-      </ol>
+      <StepBar names={NAMES} step={step} running={running} full={held || reduce} bar={(i, el) => { bars.current[i] = el; }} onStep={go} onRun={run} />
       <p className="mt-3 min-h-[3em] text-[17px] leading-[1.5] sm:min-h-[1.5em]" aria-live={running ? 'off' : 'polite'}>{STEPS[step].text}</p>
 
       <div ref={stage} className="rv-stage" data-step={step} aria-hidden="true">

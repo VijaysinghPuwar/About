@@ -1,0 +1,35 @@
+/* The steps of a product, each with a bar that fills. Its box has to be a size container. */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
+
+.steps button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  color: hsl(var(--muted-foreground));
+  font-size: 15px;
+  text-align: left;
+}
+
+/* How far the step has got. It fills from the left, and that is what moves it on. */
+.step-bar { position: absolute; inset: 0 0 auto; height: 3px; overflow: hidden; background: hsl(var(--border-strong) / 0.55); }
+.step-bar i { position: absolute; inset: 0; background: hsl(var(--signal)); transform: scaleX(0); transform-origin: 0 50%; }
+.step-bar i[data-full] { transform: none; }
+
+.steps button[aria-current] { color: hsl(var(--foreground)); font-weight: 600; }
+.step-run { grid-column: -2 / -1; }
+.steps .step-run button { justify-content: center; border: 1px solid hsl(var(--border-strong)); border-radius: 6px; color: hsl(var(--foreground)); }
+
+@media (hover: hover) {
+  .steps button:hover { color: hsl(var(--foreground)); }
+  .steps .step-run button:hover { border-color: hsl(var(--foreground)); background: hsl(var(--card)); }
+}
+
+@container (max-width: 330px) or ((min-width: 560px) and (max-width: 660px)) {
+  .steps button { font-size: 14px; letter-spacing: -0.01em; }
+}
+
+@container (min-width: 560px) {
+  .steps { grid-template-columns: repeat(var(--steps), minmax(0, 1fr)) 44px; }
+}

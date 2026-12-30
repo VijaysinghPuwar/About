@@ -75,6 +75,7 @@ const suites = [
   ['the Spoonstill page: its film and its layers', 'spoonstill-test.mjs'],
   ['the BreachScope page: its globe, its record and its film', 'breachscope-test.mjs'],
   ['the Recap Verse page: its steps, its speaker and its video', 'recap-verse-test.mjs'],
+  ['the R2Dock page: its upload, its film and its downloads', 'r2dock-test.mjs'],
   ['backend requests and sign-in', 'auth-test.mjs'],
   ['the reader, every chapter', 'reader-test.mjs'],
   ['layout sweep, every route at every width', 'layout-sweep.mjs'],
