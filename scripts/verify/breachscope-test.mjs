@@ -120,8 +120,10 @@ const drawn = await page.eval(`(() => {
 check('the picture: an Earth with orange and yellow pins, and nothing behind it', drawn.corner === 0 && drawn.middle === 255 && drawn.solid > 0.55 && drawn.solid < 0.62 && drawn.orange > 60 && drawn.yellow > 8, JSON.stringify(drawn));
 
 // ── less motion: it does not turn, and goes at once where it is sent
-const quiet = await view(page); await sleep(700);
-check('less motion: the globe holds still', !quiet.turning && (await view(page)).frames === quiet.frames, JSON.stringify(quiet));
+// The finer pictures are drawn once more when they arrive, which on a slow line is late.
+let quiet = await view(page), then = quiet;
+for (let i = 0; i < 12; i++) { await sleep(700); then = await view(page); if (then.frames === quiet.frames) break; quiet = then; }
+check('less motion: the globe holds still', !then.turning && then.frames === quiet.frames && then.frames <= 4 && then.lng === quiet.lng, JSON.stringify([quiet, then]));
 await press(page, country('Germany')); await sleep(250);
 check('less motion: a country is there at once', near((await view(page)).lng, 8.63, 0.5));
 check('less motion: the film is not fetched', !page.files.some(f => /mp4/.test(f)));

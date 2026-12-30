@@ -324,7 +324,7 @@
   {
     "id": "trustkart",
     "title": "TrustKart: Full-Stack Store with a Virtual Wallet",
-    "description": "An online electronics store with more than 1,260 products from 128 brands, where every visitor shops with $100,000 of virtual money. React on Vercel in front of a Spring Boot API and PostgreSQL on Render.",
+    "description": "An online electronics store you can use from search to delivery without spending anything. It has 2,201 real products, and every visitor gets $100,000 of virtual money.",
     "category": "Application Development",
     "tech": [
       "Java 21",
@@ -341,10 +341,13 @@
     "status": "live",
     "featured": true,
     "keyResults": [
-      "Race-tested locally with 12 shoppers buying the last 3 units at once: exactly 3 sold, 9 rejected, stock never negative",
-      "Checkout is one database transaction that locks the wallet, re-prices every item server side and reserves stock in a fixed order, so orders never deadlock",
+      "Answered 535,497 requests in three minutes in a local load test, with no server errors",
+      "148 server tests run on every pull request, 122 of them against real PostgreSQL and Redis",
+      "Playwright shops the store in a real browser on every pull request, at desktop and phone size",
+      "12 shoppers went for the last 3 units at once in a local run: exactly 3 sold, 9 were refused, and stock never went below zero",
+      "Checkout is one database transaction that locks the wallet, re-prices every item on the server and reserves stock in a fixed order, so orders never deadlock",
       "One-time order keys make a double click or a retried request return the existing order instead of creating a second one",
-      "120+ server tests on real PostgreSQL and Redis via Testcontainers, plus Playwright shopping journeys on desktop and mobile in CI",
+      "If the server does not answer within two seconds, pages show a saved copy of the catalog, and nothing can be bought from it",
       "Argon2id passwords, rotating refresh tokens in HttpOnly cookies, CSRF protection, a strict Content Security Policy and Bucket4j rate limiting"
     ],
     "links": {
@@ -363,8 +366,8 @@
     "notes": {
       "constraint": "Several shoppers can try to buy the last units of the same product at the same moment.",
       "choice": "Checkout is one PostgreSQL transaction. It locks the wallet, re-prices every item on the server, and reserves stock in a fixed order so that two orders cannot deadlock. A one-time order key makes a repeated request return the first order.",
-      "tested": "12 shoppers went for the last 3 units at once in a local run: 3 sold, 9 were rejected. A separate script puts 100 shoppers through checkout together and checks the ledger.",
-      "limits": "The money is virtual and nothing ships. The server is on a free plan that sleeps when idle, so the first visit can take about a minute."
+      "tested": "Nine kinds of simultaneous request were sent to a local copy, and the database was checked after each. Two of them, adding to the cart and saving to the wishlist, lost updates. Both now lock the shopper’s row first, and all nine pass.",
+      "limits": "The money is virtual and nothing ships. The server is on a free plan that sleeps when idle, so the cart and wallet can take up to about two minutes to connect. Until then the store shows a saved copy of the catalog."
     }
   },
   {
