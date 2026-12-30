@@ -66,7 +66,7 @@ export interface Lesson { to: string; name: string; text: string; image: string;
 export const Learn = ({ title, items }: { title: string; items: Lesson[] }) => (
   <section className="mt-16">
     <h2 className="text-[20px] font-semibold [font-stretch:108%]">{title}</h2>
-    <ul className="mt-5 grid gap-x-[4vw] gap-y-6 wide:grid-cols-2">
+    <ul className={`mt-5 grid gap-x-[4vw] gap-y-6 ${items.length > 1 ? 'wide:grid-cols-2' : ''}`}>
       {items.map(l => (
         <li key={l.to}>
           <Link to={l.to} className="group grid grid-cols-[128px_minmax(0,1fr)] items-center gap-5 sm:grid-cols-[192px_minmax(0,1fr)]">

@@ -127,6 +127,16 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 393, height: 65
   const jump = await page.eval(`(() => { const t = document.querySelectorAll('figure ol button')[2], m = document.querySelector('figure .border-signal').getBoundingClientRect().left, r = t.getBoundingClientRect(); return { t: document.querySelector('video[aria-label]').currentTime, on: t.getAttribute('aria-current'), mark: (m - r.left) / r.width }; })()`);
   check(`${at} film: Sae goes to Sae, and the mark is on her picture`, jump.t > 6 && jump.t < 7.6 && jump.on === 'true' && jump.mark > 0 && jump.mark < 0.7, JSON.stringify(jump));
 
+  // The browser's own player has a sound button too. With sound on, however it was
+  // turned on, the film ends; only the silent one goes round.
+  const loop = `(() => { const v = document.querySelector('video[aria-label]'); return { muted: v.muted, loop: v.loop, button: [...document.querySelectorAll('figure button')].map(b => b.innerText.trim()).find(t => /sound/i.test(t)) }; })()`;
+  await press(page, label('Sound off')); await sleep(200);
+  const quiet = await page.eval(loop);
+  await page.eval(`document.querySelector('video[aria-label]').muted = false, 1`); await sleep(200);
+  const loud = await page.eval(loop);
+  check(`${at} film: it goes round without sound and only once with it`, quiet.muted && quiet.loop && quiet.button === 'Play with sound' && !loud.muted && !loud.loop && loud.button === 'Sound off', JSON.stringify({ quiet, loud }));
+  await page.eval(`document.querySelector('video[aria-label]').pause(), 1`);
+
   // ── the rest
   await show(page, 'picture img');
   check(`${at} workspace: the picture for this screen`, await until(page, `(() => { const i = document.querySelector('picture img'); return i.currentSrc.endsWith(${JSON.stringify(vp.width < 640 ? 'app-phone.webp' : 'app.webp')}) && i.naturalWidth > 0; })()`));

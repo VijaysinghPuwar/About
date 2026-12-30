@@ -112,9 +112,13 @@ export function Film({ src, small, poster, smallPoster, posterAt, label, scenes,
     const tick = () => { show(); frame = requestAnimationFrame(tick); };
     const on = () => { setPlaying(true); cancelAnimationFrame(frame); tick(); };
     const off = () => { setPlaying(false); cancelAnimationFrame(frame); show(); };
-    v.addEventListener('play', on); v.addEventListener('pause', off); v.addEventListener('ended', off); v.addEventListener('seeked', show);
+    // The browser's own player, over the whole screen, has a sound button too. With
+    // sound it is played once: only the silent one goes round.
+    const heard = () => { setSound(!v.muted); v.loop = v.muted; };
+    v.addEventListener('play', on); v.addEventListener('pause', off); v.addEventListener('ended', off); v.addEventListener('seeked', show); v.addEventListener('volumechange', heard);
     return () => {
       cancelAnimationFrame(frame);
+      v.removeEventListener('volumechange', heard);
       v.removeEventListener('play', on); v.removeEventListener('pause', off); v.removeEventListener('ended', off); v.removeEventListener('seeked', show);
     };
   }, [starts, length]);

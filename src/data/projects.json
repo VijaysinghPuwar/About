@@ -199,7 +199,7 @@
   {
     "id": "ospf-multi-area-lab",
     "title": "OSPF Multi-Area Lab: 8 Routers, 5 Areas, OSPFv2 and OSPFv3",
-    "description": "A Cisco Packet Tracer lab of eight OSPF routers in five areas, built and captured by script, and the basis for a 46-minute narrated course from the first Hello packet to multi-area design and troubleshooting.",
+    "description": "Eight Cisco routers in five areas that find the way by talking to each other. I changed one setting at a time, saved what they answered, and made a 46-minute course from it.",
     "category": "Network Security",
     "tech": [
       "Cisco Packet Tracer 9.0",
@@ -213,12 +213,14 @@
     "status": "completed",
     "featured": false,
     "keyResults": [
-      "Area 2's link-state database dropped from 23 LSAs as a normal area to 18 as a stub and 3 as totally stubby",
-      "36 captured evidence steps, each applied by script with its raw show output saved",
-      "Summarizing area 1 as 10.1.0.0/16 replaced five routes with one, plus a Null0 discard route on the ABR",
-      "auto-cost reference-bandwidth 10000 separated 100 Mbps and 1 Gbps paths that tied at cost 1 by default",
-      "Seven injected faults diagnosed: hello timers, area ID, subnet mask, MTU, passive interface, duplicate router ID and network type",
-      "Documented where Packet Tracer departs from real IOS, including NSSA generating no Type 7 LSAs and an active virtual link producing bogus Type 4 LSAs and an external routing loop"
+      "A script typed every change and saved what the routers answered, in 36 captured steps",
+      "In the last check of the finished lab, PC-A reached PC-B and the partner, and PC-B reached the internet side and R8’s network",
+      "A password on one end of a link drops the neighbor, and the same password on both ends brings it back",
+      "R6 keeps 3 database entries as a totally stubby area, from 23 as a normal one and 18 as a stub",
+      "One route on R1, 10.1.0.0/16, stands for five, with a Null0 discard route on R2",
+      "auto-cost reference-bandwidth 10000 separates 100 Mbps and 1 Gbps paths that tie at cost 1 by default",
+      "Seven faults put in on purpose and found from show output: hello timers, area ID, subnet mask, MTU, passive interface, duplicate router ID and network type",
+      "OSPFv3 carries IPv6 beside it, with link-local next hops and its own Link and Intra-Area-Prefix entries"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/ospf-multi-area-lab",
@@ -234,7 +236,13 @@
       "Route summarization",
       "MD5 authentication",
       "Troubleshooting"
-    ]
+    ],
+    "notes": {
+      "constraint": "Every router keeps a map of its whole area. As a network grows, so does the map, and so does the number of settings that have to agree between neighbors.",
+      "choice": "Eight routers in five areas, so that each idea can be shown by changing one setting and comparing what the routers say before and after. JavaScript inside Packet Tracer builds the lab, types the commands and saves the answers.",
+      "tested": "Each step is in the repository with the commands that were typed and the raw output. The packets on this page follow the tables in that output, and from PC-A to PC-B they take the path that the lab’s own traceroute recorded.",
+      "limits": "Packet Tracer is a simulator of part of IOS. It accepts NSSA but creates no Type 7 entries, does not enforce a wrong MTU, and sends outside traffic in circles while a virtual link is up. The lab notes where it differs from real routers."
+    }
   },
   {
     "id": "enterprise-datacenter-network-lab",
