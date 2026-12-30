@@ -7,17 +7,21 @@
 .rv-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
 
 .rv-steps button {
+  position: relative;
   display: flex;
   align-items: center;
   width: 100%;
   height: 44px;
-  border-top: 3px solid hsl(var(--border-strong) / 0.55);
   color: hsl(var(--muted-foreground));
   font-size: 15px;
   text-align: left;
 }
 
-.rv-steps button[data-done] { border-color: hsl(var(--signal)); }
+/* How far the step has got. It fills from the left, and that is what moves it on. */
+.rv-bar { position: absolute; inset: 0 0 auto; height: 3px; overflow: hidden; background: hsl(var(--border-strong) / 0.55); }
+.rv-bar i { position: absolute; inset: 0; background: hsl(var(--signal)); transform: scaleX(0); transform-origin: 0 50%; }
+.rv-bar i[data-full] { transform: none; }
+
 .rv-steps button[aria-current] { color: hsl(var(--foreground)); font-weight: 600; }
 .rv-steps .rv-run { justify-content: center; border: 1px solid hsl(var(--border-strong)); border-radius: 6px; color: hsl(var(--foreground)); }
 
@@ -55,8 +59,8 @@
   .rv-stage { height: calc(68 * var(--u)); }
 }
 
-/* A point, not a box, and what is hidden waits small in the middle: the browser
-   counts both when it works out how far the stage reaches. */
+/* A point, not a box, and what is hidden waits inside the strip's own outline: the
+   browser counts both when it works out how far the stage reaches. */
 .rv-rig {
   position: absolute;
   left: 50%;
@@ -130,14 +134,14 @@
 [data-step='4'] .rv-line { opacity: 1; transition-delay: 0.45s; }
 
 /* The voice, under the panels it is as long as. */
-.rv-track { width: calc(90 * var(--u)); margin-top: calc(7.5 * var(--u)); transform: scale(0.25); opacity: 0; transition: opacity 0.35s ease, transform 0.6s cubic-bezier(0.3, 0, 0.1, 1); }
+.rv-track { width: calc(90 * var(--u)); margin-top: calc(7.5 * var(--u)); transform: rotate(90deg); opacity: 0; transition: opacity 0.35s ease, transform 0s 0.35s; }
 .rv-track svg { display: block; width: 100%; height: auto; }
 .rv-track path { fill: none; stroke: hsl(var(--foreground)); stroke-width: 0.26; }
 .rv-track span { position: absolute; top: 104%; font-size: max(13px, 2.1cqw); font-weight: 600; font-variant-numeric: tabular-nums; }
-[data-step='5'] .rv-track { transform: none; opacity: 1; transition-delay: 0.35s; }
+[data-step='5'] .rv-track { transform: none; opacity: 1; transition: opacity 0.35s ease 0.5s; }
 
 .rv-shape { opacity: 0; transition: transform 0.9s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.4s ease; }
-.rv-shape img { display: block; width: 100%; height: auto; box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) hsl(204 20% 7% / 0.3); }
+.rv-shape video { display: block; width: 100%; height: auto; object-fit: cover; box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) hsl(204 20% 7% / 0.3); }
 .rv-shape figcaption { position: absolute; top: calc(100% + 8px); left: 0; font-size: max(13px, 2.1cqw); font-weight: 600; }
 [data-step='6'] .rv-shape { opacity: 1; }
 

@@ -13,7 +13,9 @@ const STEPS = [
   { name: 'Voice', text: 'A voice reads the lines, and each picture stays as long as its line.' },
   { name: 'Render', text: 'Your browser makes the video: wide, tall or square.' },
 ];
-const LAST = STEPS.length - 1, STAY = 2800;
+const LAST = STEPS.length - 1;
+/** How long each step stays, in milliseconds. The last one stays for the whole video. */
+const STAY = [2400, 2800, 2800, 3200, 3200, 3200, 10750];
 
 type Pose = [x: number, y: number, z: number, scale: number, opacity?: number];
 /** Lengths are in hundredths of the stage's width; angles are in degrees. */
@@ -40,10 +42,12 @@ const POSES: ((i: number) => Pose)[] = [
   i => [-23, 0, i * -1.5 - 1, 0.7, 0],
 ];
 
+/** They turn in and then stand straight: Chrome shows a video that stays tilted at a
+ *  fraction of its sharpness on a phone. */
 const SHAPES = [
-  { name: '16:9', src: '/projects/recap-verse/wide.webp', w: 960, h: 540, wide: 42, x: -25, turn: 13 },
-  { name: '9:16', src: '/projects/recap-verse/tall.webp', w: 540, h: 960, wide: 18.5, x: 9.5, turn: 0 },
-  { name: '1:1', src: '/projects/recap-verse/square.webp', w: 640, h: 640, wide: 24, x: 34, turn: -13 },
+  { name: '16:9', src: '/projects/recap-verse/wide.webp', film: '/projects/recap-verse/wide.mp4', w: 960, h: 540, wide: 42, x: -25, turn: 50 },
+  { name: '9:16', src: '/projects/recap-verse/tall.webp', film: '/projects/recap-verse/tall.mp4', w: 540, h: 960, wide: 18.5, x: 9.5, turn: -30 },
+  { name: '1:1', src: '/projects/recap-verse/square.webp', film: '/projects/recap-verse/square.mp4', w: 640, h: 640, wide: 24, x: 34, turn: -50 },
 ];
 
 const BARS = PANELS.flatMap((p, i) => p.voice.map((v, k) => {
@@ -52,17 +56,21 @@ const BARS = PANELS.flatMap((p, i) => p.voice.map((v, k) => {
 })).join('');
 
 /*
-  One chapter through Recap Verse's seven steps. The same four panels move from
-  pose to pose in the browser's own 3D, so nothing is drawn per frame here. It
-  goes through once by itself, and stops when it is off the screen.
+  One chapter through Recap Verse's seven steps, over and over. The same four
+  panels move from pose to pose in the browser's own 3D, so nothing is drawn per
+  frame here. The bar of a step fills while it is shown, and the end of the bar is
+  what moves it on, so the two cannot disagree. It waits when it is off the screen.
 */
 export function Steps() {
   const reduce = useReducedMotion();
-  const stage = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(0);
+  const stage = useRef<HTMLDivElement>(null), bars = useRef<(HTMLElement | null)[]>([]), films = useRef<(HTMLVideoElement | null)[]>([]);
+  const bar = useRef<Animation | null>(null), touched = useRef(false);
+  /** `held`: somebody chose this step, so it stays until they press play. */
+  const [at, setAt] = useState({ step: 0, held: false });
   const [running, setRunning] = useState(false);
   const [seen, setSeen] = useState(false);
-  const touched = useRef(false);
+  const [ready, setReady] = useState(false);
+  const { step, held } = at, moving = running && seen;
 
   useEffect(() => {
     const look = new IntersectionObserver(([e]) => {
@@ -74,20 +82,54 @@ export function Steps() {
   }, [reduce]);
 
   useEffect(() => {
-    if (!running || !seen) return;
-    const next = window.setTimeout(() => { setStep(step + 1); if (step + 1 >= LAST) setRunning(false); }, step ? STAY : 1600);
-    return () => window.clearTimeout(next);
-  }, [running, seen, step]);
+    if (at.held) return;
+    const fill = bars.current[at.step]!.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: STAY[at.step], fill: 'both' });
+    fill.pause();
+    fill.onfinish = () => setAt({ step: (at.step + 1) % STEPS.length, held: false });
+    bar.current = fill;
+    return () => { fill.onfinish = null; fill.cancel(); bar.current = null; };
+  }, [at]);
 
-  const go = (i: number) => { touched.current = true; setRunning(false); setStep(i); };
-  const run = () => { touched.current = true; if (!running && step === LAST) setStep(0); setRunning(!running); };
+  useEffect(() => { if (moving) bar.current?.play(); else bar.current?.pause(); }, [at, moving]);
+
+  // The three videos, fetched whole when their step is near: the site's host does
+  // not answer a request for part of a file, and Safari plays nothing without it.
+  const near = step >= LAST - 2 && seen && !reduce;
+  useEffect(() => {
+    if (!near || ready || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const leaving = new AbortController();
+    Promise.all(SHAPES.map(async s => {
+      const r = await fetch(s.film, { signal: leaving.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.blob();
+    })).then(all => {
+      if (leaving.signal.aborted) return;
+      all.forEach((b, i) => { films.current[i]!.src = URL.createObjectURL(b); });
+      setReady(true);
+    }).catch(() => { /* The stills stay. */ });
+    return () => leaving.abort();
+  }, [near, ready]);
+  useEffect(() => { const all = films.current; return () => all.forEach(v => { if (v?.src) URL.revokeObjectURL(v.src); }); }, []);
+
+  // They start with the bar, or where it has got to if they came late.
+  const playing = ready && step === LAST && seen && !reduce && (running || held);
+  useEffect(() => {
+    if (at.step === LAST) films.current.forEach(v => { if (v?.src) v.currentTime = Number(bar.current?.currentTime ?? 0) / 1000; });
+  }, [at, ready]);
+  useEffect(() => { films.current.forEach(v => { if (playing) v?.play().catch(() => {}); else v?.pause(); }); }, [playing]);
+
+  const go = (i: number) => { touched.current = true; setRunning(false); setAt({ step: i, held: true }); };
+  const run = () => { touched.current = true; if (!running && held) setAt({ step, held: false }); setRunning(!running); };
 
   return (
     <div className="rv-box">
       <ol className="rv-steps">
         {STEPS.map((s, i) => (
           <li key={s.name}>
-            <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => go(i)} data-done={i <= step || undefined}>{s.name}</button>
+            <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => go(i)}>
+              <span className="rv-bar"><i ref={el => { bars.current[i] = el; }} data-full={i < step || (i === step && (held || reduce)) || undefined} /></span>
+              {s.name}
+            </button>
           </li>
         ))}
         <li>
@@ -117,9 +159,9 @@ export function Steps() {
             <svg viewBox={`0 0 ${TRACK} 10`}><path d={BARS} /></svg>
             {CLIPS.map((c, i) => <span key={c.x} style={{ left: `${(c.x / TRACK) * 100}%`, width: `${(c.w / TRACK) * 100}%` }}>{PANELS[i].seconds.toFixed(1)} s</span>)}
           </div>
-          {SHAPES.map(s => (
-            <figure key={s.name} className="rv-shape" style={{ width: `calc(${s.wide} * var(--u))`, transform: step === LAST ? put([s.x, 0, 0, 1], s.turn) : put([s.x * 0.2, 0, -10, 0.4], 0) }}>
-              <img src={s.src} alt="" width={s.w} height={s.h} draggable={false} /><figcaption>{s.name}</figcaption>
+          {SHAPES.map((s, i) => (
+            <figure key={s.name} className="rv-shape" style={{ width: `calc(${s.wide} * var(--u))`, transform: step === LAST ? put([s.x, 0, 0, 1], 0) : put([0, 0, -10, 1], s.turn) }}>
+              <video ref={el => { films.current[i] = el; }} poster={s.src} width={s.w} height={s.h} muted loop playsInline preload="none" tabIndex={-1} /><figcaption>{s.name}</figcaption>
             </figure>
           ))}
         </div>
