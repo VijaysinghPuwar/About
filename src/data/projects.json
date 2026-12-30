@@ -98,7 +98,7 @@
   {
     "id": "r2dock",
     "title": "R2Dock: Desktop Client for Cloudflare R2",
-    "description": "An open-source desktop file manager for Cloudflare R2, with uploads that resume after a crash and keys held in the OS keychain. A Rust core does all the I/O; the React interface never sees a saved secret or a local path. No backend, no telemetry.",
+    "description": "A free, open-source app for the files in your Cloudflare R2 cloud storage: browse, preview, upload and download them. A large upload that is cut off carries on from the parts that already arrived.",
     "category": "Application Development",
     "tech": [
       "Rust",
@@ -117,10 +117,11 @@
     "keyResults": [
       "Stress-tested against a local S3-compatible server: 3,000 uploads and downloads totaling 1.3 GB, and 160,000 activity-log rows written from 32 threads",
       "About 630 automated tests in Rust and Vitest, run in CI on Windows, macOS and Linux",
+      "Ten releases from v0.1.1 to v0.5.3. v0.5.0 fixed every finding of an independent audit of v0.4.1",
       "Uploads up to 4 parts of a file in parallel, each with a checksum, and resumes after a pause, a dropped connection or a restart",
+      "A Rust core does all the reading, writing and network traffic. The React interface never sees a saved secret or a local path",
       "Secrets go to macOS Keychain, Windows Credential Manager or Linux Secret Service, with a session-only fallback. They are never written to a file or returned to the interface",
-      "Downloads treat object names as untrusted: they cannot leave the chosen folder, never follow symlinks and never overwrite without an explicit Replace",
-      "Ten releases from v0.1.1 to v0.5.3. v0.5.0 fixed every finding of an independent audit of v0.4.1"
+      "Downloads treat object names as untrusted: they cannot leave the chosen folder, never follow symlinks and never overwrite without an explicit Replace"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/R2Dock",
@@ -141,7 +142,7 @@
       "constraint": "A large upload can be cut off at any point, and after a restart the app's own record may not match what R2 actually received.",
       "choice": "Progress is written to a journal on disk as each part is saved. On resume the app asks R2 which parts it holds, keeps the ones that match the journal, and sends the rest. Before finishing, it checks that the file on disk has not changed.",
       "tested": "Integration tests run against an S3 server inside the test process, so CI never touches a real bucket. The stress runs are separate, and their results are recorded in the repository.",
-      "limits": "The builds are not code signed yet, so macOS and Windows ask for confirmation the first time the app is opened."
+      "limits": "Files under 100 MiB go in one request, so a small upload that is cut off starts again. Video and PDF files are not previewed yet. The builds are not code signed, so macOS and Windows ask for confirmation the first time the app is opened."
     }
   },
   {

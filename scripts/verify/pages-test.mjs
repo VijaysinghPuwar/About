@@ -95,11 +95,12 @@ for (const vp of [PHONE, LAPTOP]) {
     await page.goto(BASE + `/work/${p.id}`, { settle: 350 });
     await page.eval(`document.querySelector('main details')?.setAttribute('open', ''), 1`);
     const d = await page.eval(`(async () => {
-      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"]:not([data-credit]), a[href^="/videos/"]')], any = m.querySelector('article img');
-      // The first that is described: a small picture inside a labelled button is not.
-      const img = [...m.querySelectorAll('article img')].find(i => i.alt) ?? any;
+      const m = document.querySelector('main'), out = [...m.querySelectorAll('a[target="_blank"]:not([data-credit]), a[href^="/videos/"]')], all = [...m.querySelectorAll('article img')];
+      // The first that is described. A small picture inside a button or a link is not: the words beside it are.
+      const img = all.find(i => i.alt) ?? all.find(i => !i.closest('button, a'));
       if (img) { img.loading = 'eager'; await img.decode().catch(() => {}); }
-      return { text: m.textContent, links: out.map(a => a.getAttribute('href')).sort(), newTab: out.filter(a => a.target).every(a => a.relList.contains('noopener')),
+      return { text: m.textContent, // A section of the README is still the repository.
+        links: [...new Set(out.map(a => a.getAttribute('href').split('#')[0]))].sort(), newTab: out.filter(a => a.target).every(a => a.relList.contains('noopener')),
         picture: !img || (img.complete && img.naturalWidth > 0 && !!img.alt), wide: document.documentElement.scrollWidth - innerWidth };
     })()`);
     const links = [p.links.demo, p.links.github, p.links.video].filter(Boolean).sort();

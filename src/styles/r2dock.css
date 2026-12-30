@@ -1,0 +1,30 @@
+/*
+  An upload in 3D. The canvas is as wide as its column, and the names under it stand
+  under what they name: the scene says where that is.
+*/
+.rd-box { container-type: inline-size; }
+
+/* Six steps are two rows of three on a phone, with the button beside them. */
+@container (max-width: 559px) { .rd-box .steps { grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; } .rd-box .step-run { grid-row: 1; } }
+
+.rd-stage { position: relative; height: clamp(230px, 58cqw, min(560px, 100svh - 400px)); margin-top: 8px; }
+.rd-stage canvas, .rd-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.rd-feet { position: relative; height: 76px; margin-top: 4px; }
+.rd-feet p { position: absolute; top: 0; translate: -50% 0; font-size: 15px; line-height: 1.4; text-align: center; white-space: nowrap; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.rd-feet b { display: block; font-size: 16px; font-weight: 600; color: hsl(var(--foreground)); }
+
+.rd-feet button { display: inline-flex; align-items: center; height: 44px; padding-inline: 14px; border: 1px solid hsl(var(--foreground)); border-radius: 6px; color: hsl(var(--foreground)); font-weight: 600; }
+.rd-feet button[aria-disabled='true'] { align-items: flex-start; border-color: transparent; line-height: 20px; color: hsl(var(--muted-foreground)); font-weight: 400; cursor: default; }
+
+/* On a phone's side all of it is on one screen. The piles are then closer together
+   than their names are long, so the names stand in a row of their own. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .rd-stage { height: max(150px, 100svh - 200px); margin-top: 0; }
+  .rd-feet { display: flex; justify-content: center; gap: 28px; }
+  .rd-feet p { position: static; min-width: 104px; translate: none; }
+}
+
+@media (hover: hover) { .rd-feet button[aria-disabled='false']:hover { background: hsl(var(--foreground)); color: hsl(var(--background)); } }
+@container (max-width: 400px) { .rd-feet p { font-size: 14px; } .rd-feet b { font-size: 15px; } .rd-feet button { padding-inline: 10px; } }
+@container (max-width: 310px) { .rd-feet p, .rd-feet b { font-size: 14px; } .rd-feet button { padding-inline: 6px; } }

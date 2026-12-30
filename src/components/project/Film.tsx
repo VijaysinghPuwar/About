@@ -8,13 +8,19 @@ interface FilmProps {
   /** For a phone. */
   small: string;
   poster: string;
+  /** For a phone, when its film is not framed the same. */
+  smallPoster?: string;
   /** The poster is the frame at this second, so the silent preview starts without a jump. */
   posterAt: number;
   label: string;
   scenes: readonly Scene[];
   silent?: boolean;
+  /** How wide the shortest scene is where there is space, so that its name fits. */
+  room?: number;
   children: React.ReactNode;
 }
+
+const onPhone = () => Math.min(window.innerWidth, window.innerHeight) < 500;
 
 /*
   A film, and a strip of its scenes, each as wide as it is long, but never too
@@ -25,7 +31,7 @@ interface FilmProps {
   for part of a file with all of it: Safari will not play a video from such a
   server, and no browser can jump to a place it has not reached yet.
 */
-export function Film({ src, small, poster, posterAt, label, scenes, silent, children }: FilmProps) {
+export function Film({ src, small, poster, smallPoster, posterAt, label, scenes, silent, room = 44, children }: FilmProps) {
   const [starts, length] = useMemo(() => [scenes.map((_, i) => scenes.slice(0, i).reduce((sum, s) => sum + s.seconds, 0)), scenes.reduce((sum, s) => sum + s.seconds, 0)], [scenes]);
   const video = useRef<HTMLVideoElement>(null), marker = useRef<HTMLDivElement>(null), strip = useRef<HTMLOListElement>(null);
   const file = useRef<Promise<string> | null>(null), made = useRef(''), leaving = useRef(new AbortController());
@@ -39,7 +45,7 @@ export function Film({ src, small, poster, posterAt, label, scenes, silent, chil
   /** The film in the player, fetched once. */
   const load = useCallback(async () => {
     file.current ??= (async () => {
-      const r = await fetch(Math.min(window.innerWidth, window.innerHeight) < 500 ? small : src, { signal: leaving.current.signal });
+      const r = await fetch(onPhone() ? small : src, { signal: leaving.current.signal });
       if (!r.ok) throw new Error(String(r.status));
       return URL.createObjectURL(await r.blob());
     })();
@@ -141,14 +147,14 @@ export function Film({ src, small, poster, posterAt, label, scenes, silent, chil
   return (
     <figure>
       <div className="relative overflow-hidden rounded-md bg-black">
-        <video ref={video} className="block aspect-video w-full" poster={poster} width={1280} height={720} preload="none" muted loop playsInline aria-label={label} />
+        <video ref={video} className="block aspect-video w-full" poster={smallPoster && onPhone() ? smallPoster : poster} width={1280} height={720} preload="none" muted loop playsInline aria-label={label} />
         <p role="status" className={state === 'idle' ? 'sr-only' : 'absolute right-3 top-3 rounded-md bg-foreground px-3 py-1.5 text-[14px] text-background'}>
           {state === 'loading' ? 'Loading the film' : state === 'failed' ? 'The film did not load. Press play to try again.' : ''}
         </p>
       </div>
 
       <div className="relative mt-2">
-        <ol ref={strip} className="grid gap-[3px]" style={{ gridTemplateColumns: scenes.map(s => `minmax(44px, ${s.seconds}fr)`).join(' ') }}>
+        <ol ref={strip} className="grid gap-[3px]" style={{ gridTemplateColumns: scenes.map(s => `minmax(clamp(44px, ${(100 / scenes.length).toFixed(2)}% - 3px, ${room}px), ${s.seconds}fr)`).join(' ') }}>
           {scenes.map((s, i) => (
             <li key={s.picture}>
               <button type="button" onClick={() => void start(starts[i] + 0.05, sound)} aria-current={i === scene || undefined} aria-label={s.label} className="block w-full text-left">
