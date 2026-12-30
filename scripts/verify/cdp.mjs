@@ -22,6 +22,8 @@ export async function launch({ port = PORT, profile }) {
     '--no-default-browser-check',
     '--hide-scrollbars=false',
     '--disable-extensions',
+    // The films have a voice, and this browser has no window to turn it down in.
+    '--mute-audio',
     '--window-size=1440,900',
     'about:blank',
   ], { stdio: 'ignore', detached: false });
@@ -157,6 +159,13 @@ export class Page {
   async close() {
     try { await fetch(`http://127.0.0.1:${this.port}/json/close/${this.targetId}`); } catch { /* gone */ }
     try { this.ws.close(); } catch { /* gone */ }
+    // Asked for is not done yet. A tab that goes away while the next one is loading can
+    // leave that one behind another, and nothing moves on a page that is not in front.
+    for (let i = 0; i < 60; i++) {
+      const open = await fetch(`http://127.0.0.1:${this.port}/json/list`).then(r => r.json()).catch(() => []);
+      if (!open.some(t => t.id === this.targetId)) break;
+      await sleep(50);
+    }
   }
 }
 

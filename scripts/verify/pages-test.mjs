@@ -99,8 +99,8 @@ for (const vp of [PHONE, LAPTOP]) {
       // The first that is described. A small picture inside a button or a link is not: the words beside it are.
       const img = all.find(i => i.alt) ?? all.find(i => !i.closest('button, a'));
       if (img) { img.loading = 'eager'; await img.decode().catch(() => {}); }
-      return { text: m.textContent, // A section of the README is still the repository.
-        links: [...new Set(out.map(a => a.getAttribute('href').split('#')[0]))].sort(), newTab: out.filter(a => a.target).every(a => a.relList.contains('noopener')),
+      return { text: m.textContent, // A section of the README or a folder is still the repository, and a moment of the course is still the course.
+        links: [...new Set(out.map(a => a.getAttribute('href').replace(/[#?].*/, '')).map(h => ${JSON.stringify([p.links.github].filter(Boolean))}.find(g => h.startsWith(g + '/tree/') || h.startsWith(g + '/blob/')) ?? h))].sort(), newTab: out.filter(a => a.target).every(a => a.relList.contains('noopener')),
         picture: !img || (img.complete && img.naturalWidth > 0 && !!img.alt), wide: document.documentElement.scrollWidth - innerWidth };
     })()`);
     const links = [p.links.demo, p.links.github, p.links.video].filter(Boolean).sort();
