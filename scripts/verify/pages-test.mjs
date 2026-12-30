@@ -34,7 +34,8 @@ const titles = new Map();
 const open = ['/', '/work', ...projects.map(p => `/work/${p.id}`), '/resume', '/environment', '/books', ...books.map(b => `/books/${b.slug}`), '/videos', ...VIDEOS.map(v => `/videos/${v.slug}`)];
 for (const route of open) {
   page.errors = [];
-  await page.goto(BASE + route, { settle: 700 });
+  // A page's code is fetched after the document has loaded, so over a real network no fixed wait is right.
+  await page.goto(BASE + route, { settle: 300 }); await until(page, `!!document.querySelector('main h1')`); await sleep(400);
   const h = await page.eval(HEAD);
   const url = SITE_URL + route;
   const same = (list, v) => list.length === 1 && list[0] === v;
@@ -51,7 +52,7 @@ for (const route of open) {
 }
 check('home: the title is the name and the role', titles.get(`${NAME} | ${ROLE}`) === '/', [...titles.keys()][0]);
 for (const route of ['/login', '/blocked', '/auth/callback?error=access_denied', '/no-such-page', '/videos/nope', '/books/nope', '/work/nope']) {
-  await page.goto(BASE + route, { settle: 900 });
+  await page.goto(BASE + route, { settle: 300 }); await until(page, `!!document.querySelector('meta[name="robots"]')`); await sleep(400);
   const h = await page.eval(HEAD);
   check(`${route}: kept out of search results`, h.robots.length === 1 && /noindex/.test(h.robots[0]) && h.canonical.length === 0, JSON.stringify({ robots: h.robots, canonical: h.canonical, title: h.title }));
 }
