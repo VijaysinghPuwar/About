@@ -2,7 +2,7 @@
   {
     "id": "recap-verse",
     "title": "Recap Verse: Manga Panels to Narrated Video",
-    "description": "A web app that turns comic, manga and webtoon chapters into narrated recap videos. It sends each task to one of three LLM providers, and settles who is speaking with a deterministic resolver instead of trusting the model's answer.",
+    "description": "A web app that turns a comic, manga or webtoon chapter into a narrated video. It cuts the page into panels, keeps track of who is who, writes and reads the narration, and renders the video in your browser.",
     "category": "Application Development",
     "tech": [
       "Python",
@@ -21,10 +21,11 @@
     "status": "live",
     "featured": true,
     "keyResults": [
-      "Live at recapverse.com with paid plans, built and run by one person, with more than 2,000 automated tests in CI on every pull request",
-      "Routes Anthropic Claude, OpenAI GPT and Google Gemini by task, falling back to the next connected provider on provider errors and never on configuration errors",
-      "Writes are compare-and-set, so an edit a user makes during a slow model call is never overwritten",
-      "Bring-your-own-key provider credentials are encrypted at rest with AES-GCM, and uploads are checked by file signature, type allow-list and size",
+      "More than 2,700 automated tests run on every pull request, and more than 80 others drive the whole product in Chromium and WebKit",
+      "Live at recapverse.com with a free and a paid plan, built and run by one person",
+      "An edit you make while the AI is working is never overwritten: every save says which version it was made from, and an old one is refused",
+      "Works with Anthropic Claude, OpenAI GPT or Google Gemini. It can fall back to another connected provider when one fails, and never because of a wrong setting",
+      "Users’ own provider keys are encrypted at rest with AES-GCM, and uploads are checked by file signature, type allow-list and size",
       "JWT authentication, with ownership checked on every route and not only at the gateway",
       "Five rounds of my own stress testing found and fixed an open redirect, rate limits bypassed by a spoofed X-Forwarded-For header, a missing request-body cap and HTML served from the app origin"
     ],
@@ -46,9 +47,9 @@
     ],
     "notes": {
       "constraint": "The model that reads a panel also claims who is in it and who is speaking. Those claims are sometimes wrong, so they cannot be saved as fact.",
-      "choice": "The model's claim is one input to a five-stage resolver that makes no model call. It matches each figure against the known cast, checks recent panels for continuity, stops one character filling two places, and ties each line to a speaker by the direction of the speech bubble's tail. A match it is unsure of stays separate.",
-      "tested": "More than 2,000 tests run in CI on every pull request. I also attacked my own deployment in five rounds and fixed what I found.",
-      "limits": "The visitor's browser encodes the video, so rendering speed depends on their machine. The repository is private, so the code behind this entry cannot be inspected."
+      "choice": "The model only describes. Fixed rules, with no model call, decide the rest: they match each figure against the known cast, check recent panels for continuity, stop one character filling two places, and tie each line to a speaker, by the bubble’s tail first. A match they are unsure of stays two people until the user joins them.",
+      "tested": "More than 2,700 tests run on every pull request. One of them calls every route as a stranger and expects to be refused. I also attacked my own deployment in five rounds and fixed what I found.",
+      "limits": "A long job needs a tab left open. A forgotten password cannot be reset by email yet, and a file can be about 4.5 MB at most. The app has not been checked with a screen reader. The built-in voices come from a free service with no guarantee. The repository is private, so the code behind this page cannot be inspected."
     }
   },
   {

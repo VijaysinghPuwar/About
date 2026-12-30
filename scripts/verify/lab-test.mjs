@@ -183,8 +183,9 @@ if (VP.height >= 700) check('at the end of the page his head is clear of the bar
 check('no console errors', p.errors.length === 0 && !p.console.some(c => c.type === 'error'), JSON.stringify([...p.errors, ...p.console].slice(0, 3)));
 
 // ── leaving gives the graphics card back
-await p.eval(`document.querySelector('#projects a[href="/work"]').click(), 1`); await sleep(900);
-check('leaving the page removes the drawing', await p.eval(`!document.querySelector('.lab-canvas')`));
+await p.eval(`document.querySelector('#projects a[href="/work"]').click(), 1`);
+// Over a real network the next page's code can take longer than any fixed wait.
+check('leaving the page removes the drawing', await until(p, `!document.querySelector('.lab-canvas')`, 10000)); await sleep(900);
 // Coming back prepares the whole room again. It is sent to the card in pieces,
 // so the page is never held still while it happens.
 await p.eval(`(() => { window.__held = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__held.push(Math.round(e.duration)))).observe({ type: 'longtask' }); history.back(); return 1; })()`);
