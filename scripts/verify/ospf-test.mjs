@@ -252,6 +252,22 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 393, height: 65
   }
   check(`${at} everything in the racks can be pointed at`, unseen.length === 0, unseen.join());
   await go('R2');
+  if (!vp.mobile) {
+    // The card comes under the mouse. The line there is pointed at once the mouse moves, not before.
+    const all = ['R2', ...joins('R2').map(j => j.cable)].sort().join(), kept = async () => (await scene(page, 's.told.kept')).sort().join(), line = n => page.eval(`(() => { const r = document.querySelectorAll('.ol-card li button')[${n}].getBoundingClientRect(); return [r.x + 60, r.y + r.height / 2]; })()`);
+    const rows = await Promise.all([0, 1, 2].map(line)), size = await page.eval(`document.querySelector('.ol-card li button').offsetHeight`);
+    await press(page, `document.querySelector('.ol-close')`); await mouse('mouseMoved', 100, 400); await shown(null);
+    // A part of R2, in the picture of both racks, that a line of its card is going to cover.
+    const r2 = await scene(page, `s.place('R2')`), x0 = Math.max(ox + r2.left + 12, rows[0][0]), y0 = [oy + r2.bottom - 5, oy + (r2.top + r2.bottom) / 2, oy + r2.top + 8].find(v => rows.some(r => Math.abs(r[1] - v) < size / 2 - 3)) ?? oy + (r2.top + r2.bottom) / 2;
+    check(`${at} R2: a line of its card comes under the mouse`, rows.some(r => Math.abs(r[1] - y0) < size / 2), JSON.stringify([rows, r2, oy]));
+    for (const kind of ['mouseMoved', 'mousePressed', 'mouseReleased']) await mouse(kind, x0, y0);
+    await shown('R2'); await sleep(200); await mouse('mouseMoved', x0 + 2, y0 + 1); await sleep(700);
+    check(`${at} R2: clicked, all its cables stay lit under a mouse that rests`, await kept() === all, await kept());
+    const [x, y] = await line(1); await mouse('mouseMoved', x, y - 3); await mouse('mouseMoved', x, y); await sleep(120);
+    check(`${at} R2: and a line of its card that is pointed at shows its cable`, (await kept()).includes(joins('R2')[1].cable) && await kept() !== all, await kept());
+    await mouse('mouseMoved', ox + 8, oy + 300); await sleep(700);
+    check(`${at} R2: and all of them again when it is not`, await kept() === all, await kept());
+  }
   await page.eval(`[...document.querySelectorAll('.ol-card li button')].find(b => b.innerText.includes('R5')).click(), 1`); await shown('R5');
   check(`${at} from one card to the next, along the cable`, (await card())?.name === 'R5' && await scene(page, `s.told.visited`) === 'R5');
   await page.key('Escape'); await shown(null);
@@ -323,6 +339,7 @@ await page.close();
 page = await open({ width: 393, height: 659, dpr: 2, mobile: true }, `const had = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : had.call(this, k, o); };`);
 await read(page, 'smaller');
 check('no WebGL: a still picture stands there, and the changes go on', await until(page, `document.querySelector('.ol-stage img')?.naturalWidth > 0`) && await until(page, `${part('smaller')}.querySelector('.ol-result [data-on] b').innerText === '18'`, 7000) && page.errors.length === 0, JSON.stringify(page.errors));
+check('no WebGL: and the picture is described, for there is no list of devices then', await page.eval(`document.querySelector('.ol-stage img').alt.includes('two cabled racks') && !document.querySelector('.ol-stage [data-d]')`));
 await page.close();
 page = await open({ width: 1440, height: 900, dpr: 1 });
 await page.eval(`document.querySelector('.ol-stage canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(), 1`);

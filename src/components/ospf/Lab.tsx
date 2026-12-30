@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link } from 'react-router-dom';
 import { Pause, Play, X } from 'lucide-react';
 import { useReducedMotion } from '@/lib/motion';
+import { VISUALS } from '@/lib/projects';
 import { LINES, OVERVIEW, PLATES, REST, VIEWS, ends, length, type Pose } from './racks';
 import { ENDS, NAMES, ROLE, joins, learned, trip, wire, type Build, type Device } from './network';
 import { Scene, load, type Found } from './scene';
@@ -32,8 +33,8 @@ const Switch = ({ label, names, at, onPick, bar }: SwitchProps) => (
 );
 
 /** What a device is and what it is joined to. Each line leads on to the device at the other end. */
-const About = ({ d, onGo, onShow, onClose }: { d: Device; onGo: (d: Device) => void; onShow: (found: Found) => void; onClose: () => void }) => {
-  // A finger that has just come up to it is not pointing at the line under it.
+const About = ({ d, onGo, onShow, onClose, moved }: { d: Device; moved: (e: PointerEvent) => boolean; onGo: (d: Device) => void; onShow: (found: Found) => void; onClose: () => void }) => {
+  // A finger or a mouse that has just gone up to it is not pointing at the line that came under it.
   const known = /^R\d$/.test(d) ? learned(d) : 0, points = window.matchMedia('(hover: hover)').matches;
   return (
     <>
@@ -42,7 +43,7 @@ const About = ({ d, onGo, onShow, onClose }: { d: Device; onGo: (d: Device) => v
       <ul data-many={joins(d).length > 3 || undefined}>
         {joins(d).map(j => (
           <li key={j.cable}>
-            <button type="button" onClick={() => onGo(j.to)} onPointerEnter={() => { if (points) onShow({ cable: j.cable }); }} onPointerLeave={() => { if (points) onShow({ device: d }); }} aria-label={`Port ${j.port}${j.ip && `, ${j.ip}`}, to ${NAMES(j.to)}: go there`}>
+            <button type="button" onClick={() => onGo(j.to)} onPointerMove={e => { if (points && moved(e)) onShow({ cable: j.cable }); }} onPointerLeave={() => { if (points) onShow({ device: d }); }} aria-label={`Port ${j.port}${j.ip && `, ${j.ip}`}, to ${NAMES(j.to)}: go there`}>
               <i data-kind={LINES.find(l => l.id === j.cable)!.kind} /><span>{j.port}</span>{j.ip && <span>{j.ip}</span>}<b>{NAMES(j.to)}</b>
             </button>
           </li>
@@ -169,6 +170,9 @@ export function Lab({ children }: { children: ReactNode }) {
   useLayoutEffect(() => { scene.current?.show(pose); if (reduce) scene.current?.settle(); setLeg(-1); }, [pose, reduce]);
 
   const point = useCallback((next: Found | null) => setFound(old => (old?.device === next?.device && old?.cable === next?.cable ? old : next)), []);
+  /** Where the last click was, until the mouse has left it. */
+  const clicked = useRef<{ x: number; y: number } | null>(null);
+  const moved = useCallback((e: PointerEvent) => { const c = clicked.current; if (c && Math.hypot(e.clientX - c.x, e.clientY - c.y) < 16) return false; clicked.current = null; return true; }, []);
   const visit = useCallback((d: Device | null) => { setVisited(d); setFound(d && { device: d }); }, []);
   // Whatever is read next has the picture to itself again.
   useEffect(() => { visit(null); }, [reading, visit]);
@@ -265,8 +269,8 @@ export function Lab({ children }: { children: ReactNode }) {
     <div ref={page} className="ol page-gutter">
       <header data-read="top" className="ol-top">{children}</header>
 
-      <div ref={stage} className="ol-stage" data-reading={reading} data-ready={ready || undefined} data-held={held3d || undefined} data-over={(!!found && !visited) || undefined} data-visited={!!visited || undefined} {...(ready ? hold : {})}>
-        {(flat || !ready) && <img src="/projects/ospf/lab.webp" alt="" width={1200} height={1160} draggable={false} />}
+      <div ref={stage} className="ol-stage" data-reading={reading} data-ready={ready || undefined} data-held={held3d || undefined} data-over={(!!found && !visited) || undefined} data-visited={!!visited || undefined} onClickCapture={e => { clicked.current = e.detail ? { x: e.clientX, y: e.clientY } : null; }} {...(ready ? hold : {})}>
+        {(flat || !ready) && <img src="/projects/ospf/lab.webp" alt={VISUALS['ospf-multi-area-lab'].alt} width={1200} height={1160} draggable={false} />}
         {!flat && <canvas ref={canvas} aria-hidden="true" />}
         {ready && !flat && (
           <>
@@ -275,7 +279,7 @@ export function Lab({ children }: { children: ReactNode }) {
             </ul>
             <p className="ol-hint" aria-hidden="true" data-off={!!visited || reading !== 'top' || undefined}><span>Point at anything to see what it is. Click it to go there.</span><span>Tap a router to go there.</span></p>
             <p ref={tip} className="ol-tip" aria-hidden="true" data-on={(!!found && !visited) || undefined}>{found?.device ? <><b>{NAMES(found.device)}</b> {ROLE[found.device]}</> : found?.cable ? <><b>{wire(found.cable).name}</b> {wire(found.cable).says}</> : null}</p>
-            {visited && <div ref={card} className="ol-card" tabIndex={-1} role="group" aria-label={NAMES(visited)}><About d={visited} onGo={d => { visit(d); card.current?.focus({ preventScroll: true }); }} onShow={point} onClose={() => visit(null)} /></div>}
+            {visited && <div ref={card} className="ol-card" tabIndex={-1} role="group" aria-label={NAMES(visited)}><About d={visited} onGo={d => { visit(d); card.current?.focus({ preventScroll: true }); }} onShow={point} moved={moved} onClose={() => visit(null)} /></div>}
           </>
         )}
         {!flat && (
