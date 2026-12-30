@@ -20,7 +20,7 @@ export function splitTitle(title: string): { name: string; about: string } {
 export const FEATURED_ORDER = ['recap-verse', 'r2dock', 'breachscope', 'trustkart'];
 
 export const FEATURED: { id: string; line: string; fact: string }[] = [
-  { id: 'recap-verse', line: 'Turns manga chapters into narrated videos. I built it and run it alone.', fact: 'More than 2,000 tests run on every pull request.' },
+  { id: 'recap-verse', line: 'Turns manga chapters into narrated videos. I built it and run it alone.', fact: 'More than 2,700 tests run on every pull request.' },
   { id: 'r2dock', line: 'A desktop app for Cloudflare R2. Uploads resume after a crash.', fact: 'About 630 tests run on Windows, macOS and Linux.' },
   { id: 'breachscope', line: 'A live globe of threat reports from public security feeds.', fact: 'Served 20,000 requests in a local load test, with no errors.' },
   { id: 'trustkart', line: 'A full store with a virtual wallet.', fact: 'In a local test, 12 shoppers raced for the last 3 units. 3 sold, 9 were refused.' },

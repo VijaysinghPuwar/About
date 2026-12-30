@@ -36,14 +36,16 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 393, height: 65
   check(`${at} film: one file, the one for this screen, played from memory`, page.films.join() === (vp.mobile ? 'film-small.mp4' : 'film.mp4') && f.src === 'blob:' && f.w === (vp.mobile ? 854 : 1280), JSON.stringify({ films: page.films, ...f }));
   check(`${at} film: the pictures under it are measured from this film`, Math.abs(f.long - LENGTH) < 0.1, `${f.long} against ${LENGTH}`);
   const wide = await page.eval(`[...document.querySelectorAll('figure ol button')].map(b => b.getBoundingClientRect().width)`);
-  check(`${at} film: each picture is as wide as it is long`, wide.length === 6 && wide.every((w, i) => Math.abs(w / wide.reduce((a, b) => a + b) - SCENES[i][0] / LENGTH) < 0.01), JSON.stringify(wide));
+  // One that would be too narrow to press is 44 wide; the others share what is left by their length.
+  const free = wide.map((w, i) => [w, SCENES[i][0]]).filter(([w]) => w > 44.5), rate = free.reduce((n, [w]) => n + w, 0) / free.reduce((n, [, s]) => n + s, 0);
+  check(`${at} film: each picture is as wide as it is long, and easy to press`, wide.length === 6 && wide.every(w => w >= 43.9) && free.length >= 4 && free.every(([w, s]) => Math.abs(w / (s * rate) - 1) < 0.02) && wide.every((w, i) => w > 44.5 || SCENES[i][0] * rate <= 44.5), JSON.stringify(wide));
   for (const i of [4, 2]) {
     await press(page, `document.querySelectorAll('figure ol button')[${i}]`); await sleep(500);
     const s = await film(page), on = await page.eval(`[...document.querySelectorAll('figure ol button')].findIndex(b => b.getAttribute('aria-current'))`);
     check(`${at} film: picture ${i + 1} goes to its place and is marked`, s.t >= STARTS[i] && s.t < STARTS[i] + 2 && !s.paused && s.muted && on === i, JSON.stringify({ ...s, on }));
   }
-  const mark = await page.eval(`(() => { const o = document.querySelector('figure ol').getBoundingClientRect(), m = document.querySelector('figure .border-signal').getBoundingClientRect(), v = document.querySelector('video'); return (m.left - o.left) / o.width - v.currentTime / v.duration; })()`);
-  check(`${at} film: the mark is where the film is`, Math.abs(mark) < 0.02, String(mark));
+  const mark = await page.eval(`(() => { const v = document.querySelector('video'), starts = ${JSON.stringify(STARTS)}, i = starts.filter(s => s <= v.currentTime + 0.02).length - 1, r = document.querySelectorAll('figure ol button')[i].getBoundingClientRect(), m = document.querySelector('figure .border-signal').getBoundingClientRect(); return (m.left - r.left) / r.width - (v.currentTime - starts[i]) / ((starts[i + 1] ?? v.duration) - starts[i]); })()`);
+  check(`${at} film: the mark is where the film is`, Math.abs(mark) < 0.05, String(mark));
   await press(page, label('Pause the film')); await sleep(200);
   await page.eval(`window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }), 1`); await sleep(300);
   await show(page, 'video'); await sleep(700);

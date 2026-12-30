@@ -17,7 +17,8 @@ interface FilmProps {
 }
 
 /*
-  A film, and a strip of its scenes, each as wide as it is long. It plays without
+  A film, and a strip of its scenes, each as wide as it is long, but never too
+  narrow to press. It plays without
   sound when it is on screen, and with sound when somebody asks.
 
   It is fetched whole and played from memory. The site's host answers a request
@@ -26,7 +27,7 @@ interface FilmProps {
 */
 export function Film({ src, small, poster, posterAt, label, scenes, silent, children }: FilmProps) {
   const [starts, length] = useMemo(() => [scenes.map((_, i) => scenes.slice(0, i).reduce((sum, s) => sum + s.seconds, 0)), scenes.reduce((sum, s) => sum + s.seconds, 0)], [scenes]);
-  const video = useRef<HTMLVideoElement>(null), marker = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null), marker = useRef<HTMLDivElement>(null), strip = useRef<HTMLOListElement>(null);
   const file = useRef<Promise<string> | null>(null), made = useRef(''), leaving = useRef(new AbortController());
   const [scene, setScene] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -97,8 +98,10 @@ export function Film({ src, small, poster, posterAt, label, scenes, silent, chil
     let frame = 0;
     const show = () => {
       const t = Math.min(v.currentTime, length);
-      marker.current!.style.transform = `translateX(${(t / length) * 100}%)`;
-      setScene(starts.filter(s => s <= t + 0.02).length - 1);
+      const now = starts.filter(s => s <= t + 0.02).length - 1, tile = strip.current!.children[now] as HTMLElement;
+      const part = Math.max(0, t - starts[now]) / (length - starts[now] - (now + 1 < starts.length ? length - starts[now + 1] : 0));
+      marker.current!.style.transform = `translateX(${((tile.offsetLeft + tile.offsetWidth * part) / strip.current!.offsetWidth) * 100}%)`;
+      setScene(now);
     };
     const tick = () => { show(); frame = requestAnimationFrame(tick); };
     const on = () => { setPlaying(true); cancelAnimationFrame(frame); tick(); };
@@ -145,7 +148,7 @@ export function Film({ src, small, poster, posterAt, label, scenes, silent, chil
       </div>
 
       <div className="relative mt-2">
-        <ol className="grid gap-[3px]" style={{ gridTemplateColumns: scenes.map(s => `minmax(0, ${s.seconds}fr)`).join(' ') }}>
+        <ol ref={strip} className="grid gap-[3px]" style={{ gridTemplateColumns: scenes.map(s => `minmax(44px, ${s.seconds}fr)`).join(' ') }}>
           {scenes.map((s, i) => (
             <li key={s.picture}>
               <button type="button" onClick={() => void start(starts[i] + 0.05, sound)} aria-current={i === scene || undefined} aria-label={s.label} className="block w-full text-left">
