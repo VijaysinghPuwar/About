@@ -38,7 +38,7 @@ for (const vp of [PHONE, LAPTOP]) {
     for (const c of b.chapters) {
       await visit(p, `/books/${b.slug}/read/${c.id}`);
       const s = await until(p, PAGE(c.title), 6000);
-      if (!s || s.words < Math.min(20, c.words) || s.broken || s.out.length || !/^Pages? \d+(–\d+)? of \d+$/.test(s.label ?? '') || !s.still) bad.push(`${c.id} ${JSON.stringify(s)}`);
+      if (!s || s.words < Math.min(20, c.words) || s.broken || s.out.length || !/^Pages? \d+(–\d+)? of \d+$/.test(s.label ?? '') || !s.still) bad.push(`${c.id} ${JSON.stringify(s ?? await p.eval(`document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)`))}`);
       count++;
     }
     check(`${b.slug} @${vp.width}: all ${b.chapters.length} chapters open, fit their pages and show their figures`, bad.length === 0, bad.slice(0, 4).join(' | '));
