@@ -25,6 +25,7 @@ const RecapVerse = page(() => import("./pages/RecapVerse"));
 const R2Dock = page(() => import('./pages/R2Dock'));
 const TrustKart = page(() => import('./pages/TrustKart'));
 const DataCenter = page(() => import("./pages/DataCenter"));
+const TocExtractor = page(() => import("./pages/TocExtractor"));
 const OspfLab = page(() => import('./pages/OspfLab'));
 const Login = page(() => import("./pages/Login"));
 const AuthCallback = page(() => import("./pages/AuthCallback"));
@@ -94,6 +95,7 @@ const App = () => (
                   <Route path="/work/r2dock" element={<R2Dock />} />
                   <Route path="/work/trustkart" element={<TrustKart />} />
                   <Route path="/work/enterprise-datacenter-network-lab" element={<DataCenter />} />
+                  <Route path="/work/toc-extractor" element={<TocExtractor />} />
                   <Route path="/work/ospf-multi-area-lab" element={<OspfLab />} />
                   <Route path="/work/:id" element={<Project />} />
                   <Route path="/login" element={<Login />} />

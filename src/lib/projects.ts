@@ -43,7 +43,7 @@ export const VISUALS: Record<string, Visual> = {
   'enterprise-datacenter-network-lab': { src: '/projects/enterprise-datacenter-network-lab.webp', w: 1440, h: 854, alt: 'The lab as four open racks with a tray of cables over them. Core switch 1 is off, and traffic goes through core switch 2.' },
   'http-hardening-nmap-nse': { src: '/projects/http-hardening-nmap-nse.webp', w: 1100, h: 820, alt: 'An HTML report from the tool, with findings by severity for one target.' },
   'automating-infosec': { src: '/projects/automating-infosec.webp', w: 1600, h: 368, alt: 'A table of detections on synthetic events, each with its MITRE ATT&CK technique.' },
-  'toc-extractor': { src: '/projects/toc-extractor.webp', w: 1280, h: 820, alt: 'The TOC Extractor window after saving five chapters of a sample book.' },
+  'toc-extractor': { src: '/projects/toc-extractor.webp', w: 1440, h: 854, alt: 'A book of chapters 1 to 16, an orange card where chapter 17 is missing, and chapters 18 to 24 standing behind it.' },
   'rapid-pvst-campus-lab': { src: '/projects/rapid-pvst-campus-lab.webp', w: 767, h: 609, alt: 'The campus topology in Packet Tracer, with a rogue switch on a blocked port.' },
   'cs601c-computational-statistics': { src: '/projects/cs601c-computational-statistics.webp', w: 1440, h: 900, alt: 'The published report, open at its executive summary.' },
 };

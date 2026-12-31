@@ -12,7 +12,7 @@ const OUT = new URL('./.out/', import.meta.url).pathname;
 const TAG = process.env.TAG ?? 'sweep';
 
 const ROUTES = (process.env.ROUTES ?? [
-  '/', '/work', '/work/recap-verse', '/work/r2dock', '/work/trustkart', '/work/ospf-multi-area-lab', '/work/spoonstill', '/work/breachscope', '/work/enterprise-datacenter-network-lab', '/work?skill=Python', '/work?q=nothing-matches-this', '/resume', '/videos', '/videos/resumable-uploads', '/videos/r2dock-security', '/videos/ospf-course', '/books', '/books/r2dock',
+  '/', '/work', '/work/recap-verse', '/work/r2dock', '/work/trustkart', '/work/ospf-multi-area-lab', '/work/spoonstill', '/work/breachscope', '/work/enterprise-datacenter-network-lab', '/work/toc-extractor', '/work?skill=Python', '/work?q=nothing-matches-this', '/resume', '/videos', '/videos/resumable-uploads', '/videos/r2dock-security', '/videos/ospf-course', '/books', '/books/r2dock',
   '/books/spoonstill', '/books/inside-the-projects', '/environment', '/login', '/blocked',
   '/this-page-does-not-exist', '/videos/nope', '/books/nope', '/work/nope',
 ].join(',')).split(',');
@@ -26,7 +26,7 @@ const size = s => {
 };
 const VIEWPORTS = (process.env.WIDTHS ?? '320x568m,375x812m,414x896m,768x1024m,1024x768,1280x800,1440x900,1920x1080').split(',').map(size);
 const EDGES = process.env.WIDTHS ? [] : ['812x375m', '639x900m', '640x900m', '720x450', '979x800', '980x800', '1024x600', '2560x1080', '1000x1400m'].map(size);
-const EDGE_ROUTES = ROUTES.filter(r => ['/', '/work', '/work/recap-verse', '/work/r2dock', '/work/trustkart', '/work/ospf-multi-area-lab', '/work/enterprise-datacenter-network-lab', '/work/spoonstill', '/work/breachscope', '/resume', '/books/r2dock', '/videos/ospf-course', '/environment', '/login'].includes(r));
+const EDGE_ROUTES = ROUTES.filter(r => ['/', '/work', '/work/recap-verse', '/work/r2dock', '/work/trustkart', '/work/ospf-multi-area-lab', '/work/enterprise-datacenter-network-lab', '/work/toc-extractor', '/work/spoonstill', '/work/breachscope', '/resume', '/books/r2dock', '/videos/ospf-course', '/environment', '/login'].includes(r));
 const RUNS = [...VIEWPORTS.map(vp => [vp, ROUTES]), ...EDGES.map(vp => [vp, EDGE_ROUTES])];
 
 // Runs in the page. Returns what is wrong with the layout as it stands.

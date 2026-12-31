@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { ArrowDownToLine } from 'lucide-react';
 import { PageHead } from '@/components/PageHead';
+import { Download, type System } from '@/components/project/Download';
 import { Film, type Scene } from '@/components/project/Film';
 import { AllWork, HowItIsBuilt, Learn, NextProject, Out, Results } from '@/components/project/parts';
-import { Download } from '@/components/r2dock/Download';
 import { Names } from '@/components/r2dock/Names';
 import { Upload } from '@/components/r2dock/Upload';
 import { VISUALS, getProject, splitTitle } from '@/lib/projects';
@@ -30,6 +30,15 @@ const FACTS = [
   ['No server between', 'The app talks to Cloudflare directly. There is no sign-up and no telemetry.'],
   ['Moving a file', 'It copies the file, checks the copy, and only then deletes the original.'],
   ['Smaller uploads', 'It can compress audio and video on your computer first, if you turn that on.'],
+];
+
+const SYSTEMS: System[] = [
+  {
+    name: 'macOS', files: [['Apple silicon', 'macOS-Apple-Silicon.dmg'], ['Intel', 'macOS-Intel.dmg']], needs: 'macOS 11 or later.',
+    first: 'The first time, open it once and close the warning. Then open System Settings, Privacy & Security, and choose Open Anyway.',
+  },
+  { name: 'Windows', files: [['Windows', 'Windows-Setup.exe']], needs: 'Windows 10 or 11.', first: 'The first time, click More info on the warning, then Run anyway.' },
+  { name: 'Linux', files: [['AppImage', 'Linux.AppImage'], ['.deb', 'Linux.deb']], needs: '64-bit, with WebKitGTK 4.1.', first: 'Make the AppImage executable, or install the .deb.' },
 ];
 
 const LEARN = [
@@ -93,7 +102,7 @@ export default function R2Dock() {
       <section id="download" className={section}>
         <h2 className={title}>Download</h2>
         <p className="mt-3 max-w-[62ch] text-[17px] leading-[1.5] text-muted-foreground">Always the newest version, from GitHub. The builds are not signed yet, so your computer will warn you once.</p>
-        <Download />
+        <Download name="R2Dock" repo="R2Dock" systems={SYSTEMS} />
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className="flex flex-wrap gap-2.5">
             <Out href={p.links.demo!}>All versions</Out>
