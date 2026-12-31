@@ -247,7 +247,7 @@
   {
     "id": "enterprise-datacenter-network-lab",
     "title": "DC1: Enterprise Data Center Network Lab",
-    "description": "A redundant, segmented data center network in Cisco Packet Tracer 9 with dual cores, dual-homed racks, dual-ISP eBGP and a four-zone ASA firewall, tested by breaking it while traffic was running.",
+    "description": "A data center network in Packet Tracer with two core switches, two internet providers and a firewall between its zones. I broke it eight times while its computers pinged each other, and two of the failures found mistakes in my design.",
     "category": "Network Security",
     "tech": [
       "Cisco Packet Tracer 9.0",
@@ -265,7 +265,7 @@
     "featured": false,
     "keyResults": [
       "Passed 12 of 12 acceptance flows, 8 required to work and 4 required to be blocked, both live and again after the saved file was reopened",
-      "Five failure drills under continuous ping: a rack uplink failure lost 0 of 200 packets, a core-to-core cable 1 of 240, and Core 1 powered off 35 of 250 while Core 2 took over every gateway",
+      "Eight failures made under continuous ping: a rack uplink lost 0 of 200 packets, a core-to-core cable 1 of 240, and Core 1 powered off 35 of 250 while Core 2 took over every gateway",
       "22 devices and 26 cables, with web, app and database tiers in separate VLANs and the database tier behind the firewall, unreachable from the web servers",
       "ASA with four security zones (outside, DMZ, database, inside), static NAT for public web and DNS, and PAT for internal hosts",
       "SSH-only management accepted only from the management VLAN, plus port security, BPDU guard and DHCP snooping on rack ports",
@@ -285,7 +285,13 @@
       "Firewall zones",
       "NAT/DMZ",
       "Failure testing"
-    ]
+    ],
+    "notes": {
+      "constraint": "A network with two of everything can still have one cable that everything depends on. A drawing does not show it, and neither does a healthy network.",
+      "choice": "Two core switches, two providers and two cables from every rack, with one firewall between the zones. JavaScript inside Packet Tracer builds the lab, types the configuration, starts the pings and makes the fault, so that every failure is made the same way.",
+      "tested": "Eight failures under continuous ping, 40 or 50 pings to a stream, with the raw output in the repository. Four were run on the first design, two after the firewall was moved and two on the final design. The core cable, rack uplink and provider failures were not run again on the final design. The way each ping takes on this page is worked out from the lab’s own routing and spanning tree output, and the number of routers on it agrees with the time to live of the recorded answers.",
+      "limits": "Packet Tracer shows how a network behaves, not how fast. There is one firewall, one edge router and one switch in each rack, so losing one of those stops what is behind it. Web pages opened through the firewall from inside time out, on the internet and from the database, because the simulated firewall does not let the answers back in; pings and the public website work."
+    }
   },
   {
     "id": "hardened-static-page",

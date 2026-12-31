@@ -50,6 +50,8 @@ export interface Look {
   sun?: Vec; lift?: number; floorless?: boolean;
   /** The colour of the page, where things step back into it, and what does not: half the width of its front, half the width behind that, and where the front is. See `lit`. */
   paper?: Vec; across?: Vec;
+  /** How many places can be kept from stepping back, if not 13. */
+  lit?: number;
   /** How much of the picture's height, at its bottom, what has to be in it stays above. */
   under?: number;
 }
@@ -70,10 +72,8 @@ float sunAt(vec3 p, vec3 n, float wide) {
   }
   return sum / 16.0;
 }`;
-/** How many places can be kept from stepping back. */
-const LIT = 13;
 /** Towards the colour of the page, except in the places that are lit. */
-const PALE = ({ paper, across = [0, 0, 0] }: Look) => paper ? { read: `
+const PALE = ({ paper, across = [0, 0, 0], lit: LIT = 13 }: Look) => paper ? { read: `
 uniform float uPale; uniform vec4 uLit[${LIT}];
 vec4 pale(vec4 c, vec3 p) {
   if (uPale == 0.0) return c;
@@ -140,7 +140,7 @@ export class Stage {
   private sun: Vec;
   private quiet = new Set<string>();
   /** The places that do not step back: the middle, half the height, and how much each is kept. */
-  readonly lit = new Float32Array(LIT * 4);
+  readonly lit: Float32Array;
 
   /** Throws where there is no WebGL 2. */
   constructor(private canvas: HTMLCanvasElement, private look: Look, parts: Record<string, Part>) {
@@ -148,6 +148,7 @@ export class Stage {
     if (!gl) throw new Error('no WebGL 2');
     this.gl = gl;
     this.sun = unit(look.sun ?? SUN);
+    this.lit = new Float32Array((look.lit ?? 13) * 4);
     const same = new Map<string, Program>(), pale = PALE(look);
     const program = (name: string, vertex: string, fragment: string) => {
       const had = same.get(vertex + fragment);

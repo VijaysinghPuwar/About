@@ -1,0 +1,98 @@
+/* The racks, the runs, and one run ping by ping. */
+.dc { --bar: 64px; --rest: 360px; }
+
+.dc-stage { position: relative; height: clamp(250px, min(100vw / 2.45, 100svh - var(--bar) - var(--rest)), 760px); touch-action: pan-y; user-select: none; }
+.dc-stage[data-ready] { cursor: grab; }
+.dc-stage[data-over] { cursor: pointer; }
+.dc-stage[data-held] { cursor: grabbing; }
+.dc-stage canvas, .dc-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dc-stage img { object-fit: contain; }
+@media (max-width: 979px) { .dc-stage img { object-fit: cover; object-position: 68% 0; } }
+.dc-stage:not([data-ready]) canvas { visibility: hidden; }
+.dc-tip { position: absolute; z-index: 2; left: 0; top: 0; max-width: min(280px, 100% - 16px); padding: 8px 12px; border-radius: 6px; background: hsl(var(--foreground)); color: hsl(var(--background)); font-size: 15px; line-height: 1.35; pointer-events: none; visibility: hidden; text-wrap: pretty; }
+.dc-tip[data-on] { visibility: visible; }
+.dc-tip b { display: block; font-weight: 650; }
+
+/* On a phone the racks stay while what happened in them goes by. */
+@media not all and (min-width: 980px) and (min-aspect-ratio: 9/10) {
+  .dc-stage { position: sticky; z-index: 5; top: var(--bar); height: clamp(190px, 41svh, 520px); background: hsl(var(--background)); }
+}
+
+.dc-runs, .dc-run { max-width: 1600px; margin-inline: auto; }
+
+/* The eight runs, under the design each was made on. */
+.dc-runs { position: relative; display: flex; gap: 28px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dc-runs::-webkit-scrollbar { display: none; }
+.dc-runs > div { flex: 0 0 auto; }
+/* What a design was stays beside its runs as they are moved along. */
+.dc-runs h2, .dc-runs p { position: sticky; left: 0; width: fit-content; }
+.dc-runs h2 { font-size: 16px; font-weight: 680; line-height: 1.3; }
+.dc-runs p { max-width: 262px; min-height: 40px; font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); }
+.dc-runs > div > div { display: grid; grid-template-columns: repeat(var(--n), 132px); margin-top: 8px; border-top: 1px solid hsl(var(--border-strong)); }
+.dc-runs button { position: relative; height: 58px; padding-right: 10px; text-align: left; font-size: 15px; line-height: 1.3; white-space: nowrap; }
+.dc-runs button::before { content: ''; position: absolute; left: 0; right: 10px; top: -2px; height: 4px; background: hsl(var(--signal)); opacity: 0; }
+.dc-runs button[aria-pressed='true']::before { opacity: 1; }
+.dc-runs b { display: block; font-weight: 600; }
+.dc-runs button span { color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.dc-runs [data-bad] span { color: hsl(var(--primary)); font-weight: 600; }
+
+.dc-run { margin-top: 20px; }
+.dc-said h3 { font-size: 24px; font-weight: 720; font-stretch: 112%; line-height: 1.12; letter-spacing: -0.018em; text-wrap: balance; }
+.dc-said p { min-height: 6em; margin-top: 8px; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.dc-said div { display: flex; gap: 10px; margin-top: 12px; }
+.dc-said button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding-inline: 16px; border-radius: 6px; font-size: 15px; font-weight: 600; }
+.dc-play { width: 134px; }
+
+/* A row is who, its pings, and how many of them were lost. */
+.dc-plot { --who: 118px; --lost: 40px; position: relative; user-select: none; }
+.dc-pings { margin-top: 24px; min-width: 0; }
+.dc-plot > div { display: grid; grid-template-columns: var(--who) minmax(0, 1fr) var(--lost); column-gap: 10px; align-items: center; }
+.dc-head { height: 26px; font-size: 14px; color: hsl(var(--muted-foreground)); }
+.dc-head > :last-child, .dc-plot output { text-align: right; }
+.dc-track { position: relative; display: block; height: 100%; }
+.dc-head i { position: absolute; left: calc(var(--fault) * 100%); bottom: 4px; padding-left: 6px; font-style: normal; font-weight: 600; line-height: 18px; color: hsl(var(--primary)); white-space: nowrap; }
+.dc-plot [data-row] { height: 38px; border-top: 1px solid hsl(var(--border)); }
+.dc-plot [data-row] button { height: 100%; min-width: 0; font-size: 14px; line-height: 1.2; text-align: left; }
+.dc-plot [data-row] b { display: block; font-weight: 600; }
+.dc-plot [data-row] button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: hsl(var(--muted-foreground)); }
+.dc-plot [data-row] .dc-track { cursor: ew-resize; touch-action: pan-y; overflow: hidden; }
+.dc-plot svg { position: absolute; left: 0; top: 9px; width: 100%; height: calc(100% - 18px); }
+.dc-ok { fill: hsl(var(--foreground)); }
+.dc-lost { fill: hsl(var(--signal)); }
+/* What has not been sent yet is faint. */
+.dc-cover { position: absolute; inset: 0; background: hsl(var(--background)); opacity: 0.72; transform-origin: right; transform: scaleX(calc(1 - var(--t, 0))); }
+.dc-plot output { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dc-plot [data-now='lost'] output { color: hsl(var(--primary)); }
+.dc-plot [data-on] b { text-decoration: underline; text-decoration-color: hsl(var(--signal)); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+/* The fault, and the moment that is shown, across all rows. */
+.dc-plot > .dc-line { position: absolute; inset: 22px 0 16px; pointer-events: none; align-items: stretch; }
+.dc-line .dc-track { grid-column: 2; }
+.dc-fault { position: absolute; top: 0; bottom: 0; left: calc(var(--fault) * 100%); width: 2px; margin-left: -1px; background: hsl(var(--signal)); }
+.dc-now { position: absolute; inset: 4px 0 0; transform: translateX(calc(var(--t, 0) * 100%)); }
+.dc-now::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: hsl(var(--foreground)); }
+.dc-foot { height: 32px; border-top: 1px solid hsl(var(--border)); }
+.dc-foot input { -webkit-appearance: none; appearance: none; position: absolute; left: -11px; width: calc(100% + 22px); height: 32px; margin: 0; background: none; cursor: ew-resize; }
+.dc-foot input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border: 0; border-radius: 50%; background: hsl(var(--foreground)); }
+.dc-foot input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: hsl(var(--foreground)); }
+.dc-foot input::-moz-range-track { background: none; }
+.dc-pings > p { margin-top: 8px; font-size: 14px; line-height: 1.5; color: hsl(var(--muted-foreground)); text-wrap: pretty; }
+
+@media (hover: hover) {
+  .dc-runs button:hover b { text-decoration: underline; text-decoration-color: hsl(var(--border-strong)); text-underline-offset: 4px; }
+}
+
+/* `wide` in tailwind.config.ts. */
+@media (min-width: 980px) and (min-aspect-ratio: 9/10), (min-width: 640px) and (max-height: 500px) {
+  .dc-runs { gap: clamp(20px, 2.4vw, 40px); overflow: visible; }
+  .dc-runs > div { flex: var(--n) 1 0; min-width: 0; }
+  .dc-runs > div > div { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .dc-runs p { max-width: none; min-height: 20px; }
+  .dc-run { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); column-gap: clamp(28px, 4vw, 72px); margin-top: 18px; }
+  .dc-plot { --who: 212px; --lost: 48px; }
+  .dc-pings { margin-top: 0; }
+  .dc-plot [data-row] { height: 30px; }
+  .dc-plot [data-row] button { display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .dc-plot svg { top: 7px; height: calc(100% - 14px); }
+}
+@media (min-width: 980px) and (max-width: 1240px) { .dc-runs p { min-height: 40px; } .dc-runs button { font-size: 14px; } }
+@media (min-width: 640px) and (max-height: 500px) { .dc { --bar: 52px; } .dc-stage { position: relative; top: 0; height: calc(100svh - var(--bar)); } .dc-runs { overflow-x: auto; } .dc-runs > div { flex: 0 0 auto; } .dc-runs > div > div { grid-template-columns: repeat(var(--n), 124px); } .dc-runs p { min-height: 40px; max-width: 262px; } }
