@@ -5,9 +5,9 @@
  *
  * Devices, cables, gateways and the firewall's position follow
  * topology-handoff.md in the enterprise-datacenter-network-lab repository. The
- * numbers in RECORDED are from its evidence/RESULTS.md (drills F01, F02, F04,
- * F05 v3 and F03 v3, the final design). Nothing else on the page may be called
- * a result: any other failure is routed by the rules below and says so.
+ * numbers in RECORDED are from its evidence/RESULTS.md (drills F01, F02
+ * and F04, run on the first firewall cabling, and F05 v3 and F03 v3, run on the
+ * final design). Nothing else on the page may be called a result: any other failure is routed by the rules below and says so.
  */
 import layout from './layout.json' with { type: 'json' };
 

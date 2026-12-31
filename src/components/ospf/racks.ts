@@ -1,4 +1,5 @@
 import type { Vec } from '../project/stage.ts';
+import { laid, lerp, type Bend, type Run } from '../project/runs.ts';
 import { AREA1, CABLES, MEMORY, R8, way, type Cable, type Device, type Leg } from './network.ts';
 import rack from './rack.json' with { type: 'json' };
 
@@ -31,8 +32,6 @@ const [UPPER, LOWER] = rack.lace.L, [FIVE, SIX, SEVEN] = rack.lace.R;
 const ROW = { r1: UPPER + 0.0095, r3: UPPER - 0.009, r2: LOWER - 0.009, r4: LOWER + 0.0095 };
 const LANE = { r4: -0.199, r3: -0.176, isp: -0.176, direct: -0.153, out: 1.003, up: 1.027 };
 
-/** Where a cable turns, and how wide it does. */
-type Bend = [x: number, y: number, z: number, round?: number];
 const at = (d: Device, n: number) => port(d, n).at;
 /** Up or down beside a post, going in and coming out on the way. */
 const fall = (lane: number, ya: number, za: number, yb: number, zb: number): Bend[] => { const s = Math.sign(yb - ya) * Math.min(0.075, Math.abs(yb - ya) * 0.34); return [[lane, ya, za], [lane, ya + s, DEEP], [lane, yb - s, DEEP], [lane, yb, zb]]; };
@@ -60,28 +59,11 @@ const RUN: Record<Cable, Bend[]> = {
 
 /** What a cable belongs to: area 0's switch, the cable R1 and R2 have to themselves, another area, or the world outside. */
 export type Kind = 'lan' | 'direct' | 'area' | 'outside';
-export interface Line { id: Cable; points: Vec[]; /** How far along each of them is. */ far: number[]; long: number; kind: Kind }
-const lerp = (a: Vec, b: Vec, k: number): Vec => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-const apart = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-
+export interface Line extends Run { id: Cable; kind: Kind }
 /** Every cable as a line with its corners rounded, and hanging a little where it crosses a gap. */
 export const LINES: Line[] = CABLES.map(({ id, a, b }) => {
-  const from = port(a[0], a[1]).at, to = port(b[0], b[1]).at, bends: Bend[] = [from, ...RUN[id], to], BEND = 0.042;
-  const points: Vec[] = [from], place = ([x, y, z]: Bend): Vec => [x, y, z];
-  const on = (p: Vec) => {
-    const q = points.at(-1)!, d = apart(q, p), n = Math.max(1, Math.round(d / 0.03)), sag = Math.abs(p[1] - q[1]) < 0.002 ? Math.min(0.004, d * 0.016) : 0;
-    for (let k = 1; k <= n; k++) { const t = k / n, m = lerp(q, p, t); points.push([m[0], m[1] - sag * 4 * t * (1 - t), m[2]]); }
-  };
-  for (let i = 1; i < bends.length - 1; i++) {
-    const [p, q, r] = [bends[i - 1], bends[i], bends[i + 1]].map(place), wide = bends[i][3] ?? BEND, back = Math.min(wide, apart(p, q) / 2) / apart(p, q), out = Math.min(wide, apart(q, r) / 2) / apart(q, r), N = wide > BEND ? 14 : 6;
-    const s = lerp(q, p, back), e = lerp(q, r, out);
-    on(s);
-    for (let k = 1; k <= N; k++) { const t = k / N; points.push(lerp(lerp(s, q, t), lerp(q, e, t), t)); }
-  }
-  on(to);
-  const kept = points.filter((p, i) => !i || apart(p, points[i - 1]) > 0.0008), far = [0];
-  for (let i = 1; i < kept.length; i++) far.push(far[i - 1] + apart(kept[i - 1], kept[i]));
-  return { id, points: kept, far, long: far.at(-1)!, kind: id.endsWith('SW') ? 'lan' : id === 'R1-R2' ? 'direct' : /ISP|PARTNER/.test(id) ? 'outside' : 'area' };
+  const from = port(a[0], a[1]).at, to = port(b[0], b[1]).at, run = laid([from, ...RUN[id], to]);
+  return { id, ...run, kind: id.endsWith('SW') ? 'lan' : id === 'R1-R2' ? 'direct' : /ISP|PARTNER/.test(id) ? 'outside' : 'area' };
 });
 const line = (id: Cable) => LINES.find(l => l.id === id)!;
 

@@ -40,7 +40,7 @@ export const VISUALS: Record<string, Visual> = {
   trustkart: { src: '/projects/trustkart.webp', w: 1440, h: 854, alt: 'The TrustKart store front with a wallet balance, search and product categories.' },
   spoonstill: { src: '/projects/spoonstill/share.webp', w: 1280, h: 720, alt: 'A frame of a film made with Spoonstill: a boy holds the mast of a raft in a storm, with the subtitle “The sail tore, and the sea tossed his raft like a toy.”' },
   'ospf-multi-area-lab': { src: '/projects/ospf-multi-area-lab.webp', w: 1440, h: 854, alt: 'The lab as two cabled racks: eight routers and a switch, an ISP and a partner router, and two computers.' },
-  'enterprise-datacenter-network-lab': { src: '/projects/enterprise-datacenter-network-lab.webp', w: 1568, h: 722, alt: 'The Packet Tracer topology: two providers, an edge router, a firewall, two core switches and two racks.' },
+  'enterprise-datacenter-network-lab': { src: '/projects/enterprise-datacenter-network-lab.webp', w: 1440, h: 854, alt: 'The lab as four open racks with a tray of cables over them. Core switch 1 is off, and traffic goes through core switch 2.' },
   'http-hardening-nmap-nse': { src: '/projects/http-hardening-nmap-nse.webp', w: 1100, h: 820, alt: 'An HTML report from the tool, with findings by severity for one target.' },
   'automating-infosec': { src: '/projects/automating-infosec.webp', w: 1600, h: 368, alt: 'A table of detections on synthetic events, each with its MITRE ATT&CK technique.' },
   'toc-extractor': { src: '/projects/toc-extractor.webp', w: 1280, h: 820, alt: 'The TOC Extractor window after saving five chapters of a sample book.' },
