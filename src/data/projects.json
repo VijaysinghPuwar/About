@@ -747,33 +747,36 @@
   },
   {
     "id": "web-audio-tv",
-    "title": "WebAudioTV: Audiobook Streaming Platform",
-    "description": "A streaming site for audiobooks and long-form audio drama. Listeners play a three-level catalogue in a player that keeps going as they move around the site, publishers apply for their own workspace, and a paid plan adds downloads and early releases.",
+    "title": "WebAudioTV: Audiobooks in the Browser",
+    "description": "A live site for audiobooks and audio novels, with 548 novels and 2,296 tracks in December 2026. I built all of it: the player, the audio server, the accounts and payments, and the workspace where publishers add their own stories.",
     "category": "Application Development",
     "tech": [
-      "React 18.3",
+      "React 18",
       "TypeScript",
       "Vite",
       "Tailwind",
       "TanStack Query",
       "Supabase (Postgres/Auth)",
       "Deno Edge Functions",
+      "Cloudflare Workers",
       "Cloudflare R2",
-      "PayPal REST",
-      "Stripe",
+      "PayPal",
       "Vitest"
     ],
     "year": "2026",
     "status": "live",
     "featured": false,
     "keyResults": [
-      "Serves about 24 GB of audio a day through a Cloudflare Worker that checks signed tickets",
-      "192 Row-Level Security policies over 40 tables, with roles kept in a separate user_roles table so a self-service profile edit can never grant admin",
-      "Audio addresses never carry a session token. A signed token bound to the user, the track and an expiry time is issued first and verified again before the file is served",
-      "The source file address is revoked at the column level, and is only returned by a database function that checks ownership",
-      "Non-R2 media fetches revalidate every redirect hop against an SSRF blocklist covering loopback, private ranges, link-local and cloud metadata addresses",
-      "A 48-check SQL access matrix runs as seven roles against the real migrations",
-      "1,059 automated tests, 100 versioned migrations and 25 edge functions, counted in October 2026"
+      "With the audio server taken away in the middle of a story, the app moved to its backup route by itself, and the sound was gone for 0.15 seconds. Measured on my computer, in the recording on this page",
+      "1,665 automated tests cover the player, the pages, the server functions and the audio server. Another 63 run overlapping writes against a real Postgres database",
+      "136 access checks run against the real database rules as visitors, free and PRO listeners, publishers and an admin. All of them pass",
+      "About 360 GB of audio in storage, and about 24 GB of it served a day",
+      "98 Row Level Security policies over 40 tables. Plan, XP and streaks can only be changed by the server, and roles sit in a table of their own, so editing a profile can never make somebody an admin",
+      "Sign-in tokens never appear in an address. The audio address carries a signed ticket for one person and one track, and the ticket does not say where the file is kept",
+      "The address of a source file is hidden from every browser at the column level, signed in or not",
+      "The backup route sends at most 4 MB a request, and checks every redirect against private, loopback and cloud metadata addresses",
+      "PayPal subscriptions, confirmed by signed webhooks",
+      "112 versioned migrations and 25 edge functions, counted in December 2026"
     ],
     "links": {
       "github": null,
@@ -782,15 +785,21 @@
     },
     "image": "",
     "tags": [
+      "Streaming",
+      "Signed tickets",
       "Row-Level Security",
       "Column privileges",
-      "HMAC tokens",
-      "SigV4",
+      "Graceful failure",
       "SSRF defense",
-      "Defense in depth",
       "Edge functions",
-      "Streaming"
-    ]
+      "PayPal"
+    ],
+    "notes": {
+      "constraint": "A story is often hours long, and only the right people may hear it. An address that works for hours can be passed on. An address that works for minutes runs out in the middle of a sentence.",
+      "choice": "The app hands out a ticket for one person and one track that lasts 15 minutes at most. The player gets the next one two minutes early and gives it to the audio server in a cookie, so the address in the player never changes and the sound never stops. The audio server only checks tickets. It decides nothing, so it can go on when the database cannot be reached.",
+      "tested": "The five listens on this page are the real app in Chrome with the real audio server, on my computer, at real speed. A stand-in took the place of the hosted database. The answers in the table come from the same function that runs on the live site.",
+      "limits": "It cannot play on without a connection for as long as it has audio: when the browser asks for more and gets nothing, it stops, even with minutes still loaded. Safari cannot swap a ticket while it plays, so there the player reloads at the same second. Stories cannot be downloaded."
+    }
   },
   {
     "id": "setuptts",
