@@ -22,7 +22,7 @@ export function AtWork({ film, small, parts, posterAt, label, className = '' }: 
         <ol ref={list}>
           {parts.map((p, i) => (
             <li key={p.name}>
-              <button type="button" onClick={() => void start(starts[i] + 0.05, false)} aria-current={i === scene || undefined}><span>{p.name}</span><i aria-hidden="true" /></button>
+              <button type="button" aria-label={p.name} onClick={() => void start(starts[i] + 0.05, false)} aria-current={i === scene || undefined}><span>{p.name}</span><i aria-hidden="true" /></button>
               {p.says && <p>{p.says}</p>}
             </li>
           ))}
