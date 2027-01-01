@@ -518,11 +518,12 @@
     "status": "completed",
     "featured": false,
     "keyResults": [
-      "Run on a real Windows 11 machine and on CI runners: 10 bugs found and fixed",
-      "6 event-log detections, each mapped to a MITRE ATT&CK technique, with the rules kept as data rather than code",
-      "6 declarative host controls that can be audited, then remediated with -WhatIf support",
-      "103 Pester tests on both Windows PowerShell 5.1 and PowerShell 7, with PSScriptAnalyzer at zero suppressions",
-      "Found, purged and documented a leaked credential in the repository's own history, then added controls so it cannot recur"
+      "Six event-log detections, each mapped to a MITRE ATT&CK technique, with the rules kept as data rather than code",
+      "103 Pester tests pass on both Windows PowerShell 5.1 and PowerShell 7, with PSScriptAnalyzer at zero suppressions",
+      "Every CI gate asserts a floor on how many inputs it read, so a linter or test run that silently skips files fails the build instead of passing green",
+      "Six declarative host controls that are audited, then remediated with -WhatIf preview before anything changes",
+      "Run on a real Windows 11 machine and on CI runners, where 10 bugs were found and fixed",
+      "Found, purged and documented a leaked credential in the repository's own history, then added three controls so it cannot recur"
     ],
     "links": {
       "github": "https://github.com/VijaysinghPuwar/Automating-InfoSec",
@@ -535,7 +536,13 @@
       "Detection",
       "MITRE ATT&CK",
       "Hardening"
-    ]
+    ],
+    "notes": {
+      "constraint": "A green CI check and a tidy script prove nothing on their own: a gate can pass while silently skipping the files it was meant to read, and a detection query pointed at the wrong Windows log returns nothing and looks like it passed.",
+      "choice": "Detections and host controls are data, not code (PSD1 files), each carrying its own rationale; every CI gate asserts a floor on how many inputs it processed; and the one report format is a self-contained HTML file that opens offline, with log text HTML-encoded.",
+      "tested": "103 Pester tests on Windows PowerShell 5.1 and 7, run on a real Windows 11 host and on CI runners, where 10 bugs were found and fixed; PSScriptAnalyzer with no suppressions and gitleaks over the full history. The safe tests change nothing; the few that touch the registry, firewall and certificate store are tagged for a throwaway VM.",
+      "limits": "The host baseline leaves CIS control IDs blank on purpose until each is checked against the benchmark itself, and domain controls such as Group Policy are out of scope; per-host detection reads one machine's logs, not a fleet's."
+    }
   },
   {
     "id": "aws-cloud-security",
