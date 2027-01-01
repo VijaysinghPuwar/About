@@ -20,7 +20,7 @@ export const SOUNDS: Record<Name, string> = {
 
 interface Told { title: string; text: string; /** Under the sound, where it is missing. */ fault: string; /** Second, and what happened then. */ events: [number, string][] }
 
-const minutes = (s: number) => `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+const minutes = (s: number) => `${Math.floor(s / 60)}\u00a0min\u00a0${Math.round(s % 60)}\u00a0s`;
 const ready = (n: Name, t: number) => { const a = at(n, t); return clock(a.loaded - a.heard); };
 
 /** What happened in each, with every time and length read from the recording. */
