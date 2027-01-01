@@ -1,0 +1,78 @@
+{
+  "note": "The six detections WinSecKit ships, taken verbatim from src/WinSecKit/Data/detections.psd1 in the Automating-InfoSec repository: their id, the Windows log and event they read, the MITRE ATT&CK technique and the severity. The 'off' and 'on' sentences are plain English for the page; the technical fields are the module's own. The intrusion order below is a believable kill chain, the same set of steps the README's sample report walks through.",
+  "source": "https://github.com/VijaysinghPuwar/Automating-InfoSec",
+  "detections": [
+    {
+      "id": "WSK0001",
+      "name": "Failed logon burst",
+      "step": "Password guessing",
+      "log": "Security",
+      "event": 4625,
+      "technique": "T1110",
+      "techniqueName": "Brute Force",
+      "severity": "High",
+      "off": "Someone tries one password after another. The failures pile up in the log, but nobody is reading it.",
+      "on": "Five or more failed sign-ins for one account in five minutes is flagged as password guessing — event 4625."
+    },
+    {
+      "id": "WSK0002",
+      "name": "Local account created",
+      "step": "New account",
+      "log": "Security",
+      "event": 4720,
+      "technique": "T1136.001",
+      "techniqueName": "Create Account",
+      "severity": "Medium",
+      "off": "A new local account appears on the machine. Expected during setup, quietly wrong after a break-in — and unnoticed.",
+      "on": "A brand-new local account is flagged the moment it is created — event 4720."
+    },
+    {
+      "id": "WSK0003",
+      "name": "Added to a security group",
+      "step": "Made an admin",
+      "log": "Security",
+      "event": 4732,
+      "technique": "T1098",
+      "techniqueName": "Account Manipulation",
+      "severity": "High",
+      "off": "The new account is added to the Administrators group. Now it can do anything, and no one was told.",
+      "on": "Adding an account to a powerful group is flagged as a privilege grab — event 4732."
+    },
+    {
+      "id": "WSK0004",
+      "name": "Suspicious PowerShell",
+      "step": "Downloaded code",
+      "log": "PowerShell",
+      "event": 4104,
+      "technique": "T1059.001",
+      "techniqueName": "PowerShell",
+      "severity": "High",
+      "off": "A PowerShell one-liner reaches out to the internet and runs what it fetches. It looks like ordinary console noise.",
+      "on": "PowerShell that downloads and runs code, or hides itself, is flagged by what it contains — event 4104."
+    },
+    {
+      "id": "WSK0005",
+      "name": "Service installed",
+      "step": "New service",
+      "log": "System",
+      "event": 7045,
+      "technique": "T1543.003",
+      "techniqueName": "Windows Service",
+      "severity": "Medium",
+      "off": "A new service is installed so the foothold survives a reboot. It sits among dozens of legitimate ones.",
+      "on": "A newly installed service is flagged as a way an attacker stays put — event 7045."
+    },
+    {
+      "id": "WSK0006",
+      "name": "Audit log cleared",
+      "step": "Wiped the log",
+      "log": "Security",
+      "event": 1102,
+      "technique": "T1070.001",
+      "techniqueName": "Clear Event Logs",
+      "severity": "Critical",
+      "off": "The attacker clears the security log to erase their tracks. Without a copy, the evidence is simply gone.",
+      "on": "Clearing the security log is itself logged once — event 1102 — and flagged as the most serious finding."
+    }
+  ]
+}
