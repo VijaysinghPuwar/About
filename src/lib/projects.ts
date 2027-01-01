@@ -41,6 +41,7 @@ export const VISUALS: Record<string, Visual> = {
   spoonstill: { src: '/projects/spoonstill/share.webp', w: 1280, h: 720, alt: 'A frame of a film made with Spoonstill: a boy holds the mast of a raft in a storm, with the subtitle “The sail tore, and the sea tossed his raft like a toy.”' },
   'ospf-multi-area-lab': { src: '/projects/ospf-multi-area-lab.webp', w: 1440, h: 854, alt: 'The lab as two cabled racks: eight routers and a switch, an ISP and a partner router, and two computers.' },
   'enterprise-datacenter-network-lab': { src: '/projects/enterprise-datacenter-network-lab.webp', w: 1440, h: 854, alt: 'The lab as four open racks with a tray of cables over them. Core switch 1 is off, and traffic goes through core switch 2.' },
+  'iptables-hardening': { src: '/projects/iptables-hardening.webp', w: 1440, h: 749, alt: 'The lab as a bench: a Kali attacker on the left, an Ubuntu defender on the right, packets on the wire between them, and the iptables gate dropping a flood.' },
   'http-hardening-nmap-nse': { src: '/projects/http-hardening-nmap-nse.webp', w: 1100, h: 820, alt: 'An HTML report from the tool, with findings by severity for one target.' },
   'automating-infosec': { src: '/projects/automating-infosec.webp', w: 1600, h: 368, alt: 'A table of detections on synthetic events, each with its MITRE ATT&CK technique.' },
   'toc-extractor': { src: '/projects/toc-extractor.webp', w: 1440, h: 854, alt: 'A book of chapters 1 to 16, an orange card where chapter 17 is missing, and chapters 18 to 24 standing behind it.' },

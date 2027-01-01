@@ -1,0 +1,128 @@
+{
+  "note": "Measured on an isolated VirtualBox host-only network: a Kali attacker (192.168.56.7) against an Ubuntu 22.04 defender (192.168.56.6). Numbers are the kernel's own packet counters and Hydra's own status output, from the lab report. The packet streams below are that run slowed down so the eye can follow them; the totals are the real ones.",
+  "defender": "192.168.56.6",
+  "attacker": "192.168.56.7",
+  "experiments": [
+    {
+      "id": "ssh",
+      "name": "SSH brute force",
+      "service": "OpenSSH :22",
+      "attack": "hydra -l testuser -P lab-passwords.txt ssh://192.168.56.6",
+      "rule": "-p tcp --dport 22 -m conntrack --ctstate NEW -m recent --update --seconds 120 --hitcount 2 -j DROP",
+      "module": "recent",
+      "off": {
+        "outcome": "Password recovered in about 5 seconds.",
+        "metric": "login found",
+        "value": "testuser : ubuntu",
+        "lines": [
+          "[ATTEMPT] target 192.168.56.6 - pass \"password\" - 1 of 10",
+          "[ATTEMPT] target 192.168.56.6 - pass \"123456\" - 2 of 10",
+          "[ATTEMPT] target 192.168.56.6 - pass \"ubuntu\" - 9 of 10",
+          "[22][ssh] host: 192.168.56.6   login: testuser   password: ubuntu",
+          "1 of 1 target successfully completed, 1 valid password found"
+        ]
+      },
+      "on": {
+        "outcome": "Two tries get through; every new SSH connection after that is dropped for 120 seconds. The password is never found.",
+        "metric": "packets dropped",
+        "dropped": 61,
+        "rateBefore": 6.0,
+        "rateAfter": 1.0,
+        "lines": [
+          "[ATTEMPT] target 192.168.56.6 - pass \"password\" - 1 of 10",
+          "[ATTEMPT] target 192.168.56.6 - pass \"123456\" - 2 of 10",
+          "[STATUS] 6.00 tries/min, 2 tries in 00:01h",
+          "[STATUS] 3.00 tries/min, 2 tries in 00:02h",
+          "[STATUS] 1.00 tries/min, 2 tries in 00:06h",
+          "1 of 1 target completed, 0 valid password found"
+        ]
+      }
+    },
+    {
+      "id": "icmp",
+      "name": "ICMP flood",
+      "service": "kernel softirq",
+      "attack": "hping3 --icmp --flood 192.168.56.6",
+      "rule": "-p icmp --icmp-type echo-request -m limit --limit 1/s --limit-burst 5 -j ACCEPT, then -j DROP",
+      "module": "limit",
+      "off": {
+        "outcome": "Echo requests arrive as fast as the wire allows. ksoftirqd climbs to the top of the CPU.",
+        "metric": "CPU in softirq",
+        "value": "7.8% si, ksoftirqd top",
+        "lines": [
+          "HPING 192.168.56.6: icmp mode set, 28 headers + 0 data bytes",
+          "hping in flood mode, no replies will be shown",
+          "top: %Cpu(s): 7.8 si   ksoftirqd/1  5.3 %CPU"
+        ]
+      },
+      "on": {
+        "outcome": "One echo a second is let through with a burst of five. The kernel drops the rest before they reach the stack; the CPU returns to idle.",
+        "metric": "packets dropped",
+        "dropped": 94671,
+        "accepted": 19,
+        "bytes": "2.65 MB",
+        "lines": [
+          "ACCEPT  icmptype 8  limit: avg 1/sec burst 5       19 pkts",
+          "DROP    icmptype 8                            94671 pkts  2.65 MB",
+          "CPU returned to idle"
+        ]
+      }
+    },
+    {
+      "id": "syn",
+      "name": "SYN flood",
+      "service": "TCP half-open table",
+      "attack": "hping3 -S --flood -p 80 192.168.56.6",
+      "rule": "-p tcp --syn -m limit --limit 3/s --limit-burst 5 -j ACCEPT, then -j DROP",
+      "module": "limit",
+      "off": {
+        "outcome": "Half-open SYN_RECV sockets pile up as fast as they are sent; the connection table saturates.",
+        "metric": "SYN_RECV sockets",
+        "value": "growing",
+        "lines": [
+          "HPING 192.168.56.6: S set, 40 headers + 0 data bytes",
+          "ss -ant state syn-recv | wc -l   ->  climbing",
+          "connection table filling"
+        ]
+      },
+      "on": {
+        "outcome": "New SYNs are capped at a few a second. The half-open table never grows past 3 while the flood runs.",
+        "metric": "SYN_RECV sockets",
+        "capped": 3,
+        "lines": [
+          "ss -ant state syn-recv | wc -l   ->  3",
+          "ACCEPT  tcp flags SYN  limit: avg 3/sec burst 5",
+          "DROP    tcp flags SYN"
+        ]
+      }
+    },
+    {
+      "id": "nat",
+      "name": "Port 80 to 8080",
+      "service": "Apache :8080",
+      "attack": "curl http://192.168.56.6",
+      "rule": "-t nat -A PREROUTING -p tcp --dport 80 -j DNAT --to-destination 192.168.56.6:8080",
+      "module": "nat",
+      "off": {
+        "outcome": "Apache listens on 8080, not 80. A client that asks for port 80 is refused.",
+        "metric": "curl :80",
+        "value": "connection refused",
+        "lines": [
+          "curl http://192.168.56.6:80",
+          "curl: (7) Failed to connect to 192.168.56.6 port 80",
+          "curl http://192.168.56.6:8080   ->  <title>Apache2 Ubuntu Default Page</title>"
+        ]
+      },
+      "on": {
+        "outcome": "A single PREROUTING rule rewrites the destination. The client asks for port 80 and reaches Apache on 8080, never knowing the difference.",
+        "metric": "curl :80",
+        "value": "200 OK, Apache2 Ubuntu Default Page",
+        "lines": [
+          "curl http://192.168.56.6:80   ->  200 OK",
+          "<title>Apache2 Ubuntu Default Page: It works</title>",
+          "PREROUTING  DNAT  tcp dpt:80  to:192.168.56.6:8080"
+        ]
+      }
+    }
+  ]
+}

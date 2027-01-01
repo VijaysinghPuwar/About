@@ -78,6 +78,7 @@ const suites = [
   ['the R2Dock page: its upload, its film and its downloads', 'r2dock-test.mjs'],
   ['the TrustKart page: its races, its film and its answers', 'trustkart-test.mjs'],
   ['the OSPF lab’s page: its packets, its changes and its faults', 'ospf-test.mjs'],
+  ['the iptables page: its bench, its counters and its attacks', 'iptables-test.mjs'],
   ['DC1’s page: its eight failures, ping by ping', 'dc1-test.mjs'],
   ['TOC Extractor’s page: a book with a gap, and the same book whole', 'toc-test.mjs'],
   ['WebAudioTV’s page: one story, played five times', 'webaudio-test.mjs'],
