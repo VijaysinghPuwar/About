@@ -858,7 +858,7 @@
   },
   {
     "id": "dual-isp-subnet-remediation",
-    "title": "Dual-ISP Network Assessment & Subnet Remediation",
+    "title": "Dual-ISP Subnet Remediation: Two Routers, One Gateway IP",
     "description": "Assessment of a home network running two independent routers on two separate internet plans with a NAS cabled to both, where both routers were configured on the same LAN subnet with the same gateway IP. Documents the discovery, the diagnosis and the remediation.",
     "category": "Network Security",
     "tech": [
@@ -874,10 +874,10 @@
     "status": "completed",
     "featured": false,
     "keyResults": [
-      "Both routers were running 192.168.0.0/24 with the same gateway IP 192.168.0.1, leaving two physically separate LANs distinguishable only by router MAC address",
-      "Two hosts asked for the same gateway address and got two different vendor MACs. Inventories from four machines on the two LANs, compared side by side, confirmed there were two routers",
-      "Mapped a dual-homed NAS present on both LANs and inventoried the services it exposed on each",
       "Moved the second LAN to its own /24 and re-checked from the live network: one gateway MAC, one DHCP server, no duplicate addresses",
+      "Two hosts asked for the same gateway address and got two different vendor MACs. Inventories from four machines on the two LANs, compared side by side, confirmed there were two routers",
+      "Both routers were running 192.168.0.0/24 with the same gateway IP 192.168.0.1, leaving two physically separate LANs distinguishable only by router MAC address",
+      "Mapped a dual-homed NAS present on both LANs and inventoried the services it exposed on each",
       "Cross-platform scanners, a baseline collector, a packet summarizer and an Nmap-to-inventory parser, all tested in CI",
       "Scope was limited to inventory and connectivity on an authorized private network. The tooling performs no exploits and makes no configuration changes"
     ],
@@ -894,7 +894,13 @@
       "Dual-homed hosts",
       "Broadcast domains",
       "Remediation"
-    ]
+    ],
+    "notes": {
+      "constraint": "Two separate LANs used the same 192.168.0.0/24 and the same gateway IP, so they were identical at Layer 3 and a scan’s result depended on which router ran it.",
+      "choice": "Diagnose from several vantage points and read Layer 2: the one gateway IP resolving to two vendor MACs was the proof, where ping and Layer-3 tools saw nothing wrong.",
+      "tested": "Re-checked live from Domain A after moving Router B to 192.168.20.0/24: one gateway MAC over 90 ARP frames, one DHCP offer, zero duplicate-address alerts, and no route to Domain B.",
+      "limits": "Two checks need a host on the far side — that Router B answers on 192.168.20.1 and that the NAS keeps a single default route — and are marked not yet tested. The tooling is read-only and changes no configuration."
+    }
   },
   {
     "id": "jee-test-simulator",

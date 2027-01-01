@@ -30,6 +30,7 @@ const WebAudioTv = page(() => import("./pages/WebAudioTv"));
 const OspfLab = page(() => import('./pages/OspfLab'));
 const IptablesHardening = page(() => import('./pages/IptablesHardening'));
 const AutomatingInfoSec = page(() => import('./pages/AutomatingInfoSec'));
+const DualIsp = page(() => import('./pages/DualIsp'));
 const Login = page(() => import("./pages/Login"));
 const AuthCallback = page(() => import("./pages/AuthCallback"));
 const Blocked = page(() => import("./pages/Blocked"));
@@ -103,6 +104,7 @@ const App = () => (
                   <Route path="/work/ospf-multi-area-lab" element={<OspfLab />} />
                   <Route path="/work/iptables-hardening" element={<IptablesHardening />} />
                   <Route path="/work/automating-infosec" element={<AutomatingInfoSec />} />
+                  <Route path="/work/dual-isp-subnet-remediation" element={<DualIsp />} />
                   <Route path="/work/:id" element={<Project />} />
                   <Route path="/login" element={<Login />} />
                   <Route path="/auth/callback" element={<AuthCallback />} />

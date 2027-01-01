@@ -1,0 +1,39 @@
+{
+  "checks": [
+    {
+      "id": "V-scans",
+      "step": "Two scans disagree",
+      "ask": "Do the device lists agree?",
+      "after": { "value": "Agree", "metric": "each vantage, one LAN", "detail": "From Domain A the Windows and Mac scans now agree: each machine sees its own LAN and the NAS on it, and nothing from the other side." },
+      "before": { "value": "5 vs 7", "metric": "the lists contradict", "detail": "The Windows scan on Router A found five hosts; the Mac on Router B found seven, including a second NAS-like device at .242. Same network name, two different worlds." }
+    },
+    {
+      "id": "V-gateway",
+      "step": "One IP, two MACs",
+      "ask": "Who answers 192.168.0.1?",
+      "after": { "value": "One MAC", "metric": "3C:6A:D2 · 90 ARP frames", "detail": "After the renumber, one device owns 192.168.0.1 on Domain A. Ninety ARP frames across two captures, a single MAC, no rival." },
+      "before": { "value": "Two MACs", "metric": "same IP, two routers", "detail": "Ask for the gateway from Domain A and you get TP-Link 3C:6A:D2; ask from Domain B and you get 24:2F:D0. One address, two routers — the fault, seen at Layer 2." }
+    },
+    {
+      "id": "V-nas",
+      "step": "The NAS on both",
+      "ask": "Where does the NAS live?",
+      "after": { "value": "Split", "metric": "192.168.0.2 · 192.168.20.2", "detail": "LAN 2 is now static 192.168.20.2 with no gateway. One default route, via Domain A, so the NAS never answers on the wrong segment." },
+      "before": { "value": "Two homes", "metric": "192.168.0.2 and .242", "detail": "NAS-01 is cabled to both routers and holds an address in the same /24 on each port. Two equal routes for one prefix, so a reply can leave by the wrong door." }
+    },
+    {
+      "id": "V-renumber",
+      "step": "Renumber LAN 2",
+      "ask": "What changed?",
+      "after": { "value": "20.0/24", "metric": "Router B moved off the prefix", "detail": "Router B's LAN moved to 192.168.20.0/24 and the NAS's second port to static 192.168.20.2. The duplicate prefix and gateway are gone; the two ISP domains are isolated by design." },
+      "before": { "value": "One /24", "metric": "both on 192.168.0.0", "detail": "Before the fix both routers shipped with 192.168.0.1/24 and neither was changed when the second line was added — two separate LANs wearing one identity." }
+    },
+    {
+      "id": "V-recheck",
+      "step": "Re-check, live",
+      "ask": "Is it clean now?",
+      "after": { "value": "0 of 2 up", "metric": "1 DHCP · 0 duplicates", "detail": "Re-checked live from Domain A: one gateway MAC, one DHCP offer, zero duplicate-address alerts, the NAS's new 192.168.20.2 confirmed by its own advertisement, and zero of two Domain B hosts reachable." },
+      "before": { "value": "It depends", "metric": "on where you stand", "detail": "Before, a scan from one machine could not tell the two LANs apart: same subnet, same gateway IP, so the evidence depended entirely on where you stood." }
+    }
+  ]
+}
