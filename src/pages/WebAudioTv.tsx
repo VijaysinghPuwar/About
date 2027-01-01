@@ -33,7 +33,7 @@ export default function WebAudioTv() {
       <div className="mt-4"><Machine /></div>
 
       <div className="page-gutter mx-auto max-w-[1600px]">
-        <p className="mt-8 max-w-[92ch] text-[15px] leading-[1.5] text-muted-foreground">Recorded from the real app and its audio server, running on my computer, not from the live site. The story is <em>The Signal-Man</em> by Charles Dickens, read for LibriVox, whose recordings are free for anyone to use.</p>
+        <p className="mt-8 max-w-[92ch] text-[15px] leading-[1.5] text-muted-foreground">Recorded from the real app and its audio server, running on my computer, not from the live site. The story is <em>The Signal-Man</em> by Charles Dickens, read by a computer voice. The app takes a story in pieces of a few minutes; the reel shows them as one steady pull.</p>
 
         <section className={section}><InUse /></section>
 

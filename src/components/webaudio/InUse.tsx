@@ -22,7 +22,7 @@ export function InUse() {
     <div className="wa-use">
       <div>
         <h2 className="section-title">The sound stays with you</h2>
-        <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.5] text-muted-foreground">A listener can look around the site while a story plays, and it never stops. With the phone locked, the lock screen controls it.</p>
+        <p className="mt-4 max-w-[46ch] text-[17px] leading-[1.5] text-muted-foreground [text-wrap:pretty]">A listener can look around the site while a story plays, and it never stops. With the phone locked, the lock screen controls it.</p>
         <ol ref={list} className="mt-8">
           {SCENES.map((s, i) => (
             <li key={s.name}>
