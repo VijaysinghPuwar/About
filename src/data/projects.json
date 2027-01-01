@@ -405,12 +405,19 @@
     "status": "completed",
     "featured": false,
     "keyResults": [
-      "SSH brute force: a source that makes 2 or more new connections in 120 seconds is dropped, using the recent module",
-      "ICMP and SYN floods are rate-limited with the limit module",
-      "Port 80 is redirected to Apache on 8080 with DNAT",
-      "The rules are applied by Bash scripts that CI checks with ShellCheck",
-      "Attacks were launched from the Kali VM with hydra and hping3"
+      "Against an SSH brute force, 61 attack packets were dropped and Hydra's rate fell from 6.00 to 1.00 tries a minute, so the password was never found",
+      "An ICMP flood of 94,671 packets was absorbed by the kernel, with 19 let through at one a second and the CPU back to idle",
+      "During a SYN flood the half-open connection table held at 3, where without the rule it filled",
+      "Port 80 is redirected to Apache on 8080 with DNAT, so the client reaches a service that never listens there",
+      "Three defences, the recent and limit modules and NAT, applied by idempotent Bash scripts that ShellCheck checks on every push",
+      "A verify script reads the kernel's own packet counters and exits non-zero if any layer was not triggered"
     ],
+    "notes": {
+      "constraint": "Basic ACCEPT and DROP rules cannot answer an attacker who sends thousands of packets a second: an SSH brute force, an ICMP or SYN flood, a probe. The firewall has to keep state.",
+      "choice": "Stateful iptables alone, no extra software. The recent module counts new connections per source IP, the limit module is a token bucket that absorbs a flood, and DNAT relocates a service behind a port it does not listen on.",
+      "tested": "Three live attacks from a Kali VM (Hydra, hping3) against an Ubuntu 22.04 VM on an isolated VirtualBox host-only network. A Bash verify script reads the kernel's packet counters before and after each attack and returns PASS or FAIL per layer. A local lab, measured, not a claim about production scale.",
+      "limits": "Per-source limits do not stop a distributed attack that stays under every threshold; production pairs this with fail2ban, GeoIP and an upstream such as Cloudflare. The rate caps also restrict legitimate traffic of the same kind, so they are scoped by port."
+    },
     "links": {
       "github": "https://github.com/VijaysinghPuwar/hardening-linux-servers-with-iptables",
       "writeup": null,

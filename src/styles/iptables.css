@@ -1,0 +1,55 @@
+/*
+  The lab bench in 3D: the canvas fills its column, the machine names stand over what
+  they name (the scene says where), and the numbers climb beside it. No terminal, no
+  box around the picture; space and a rule, as everywhere else.
+*/
+.ipt-box { container-type: inline-size; }
+
+/* The step tags and the firewall switch share one row; the switch sits to the right. */
+.ipt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.ipt-controls .steps { flex: 1 1 340px; min-width: 0; }
+
+/* Mid widths: the four tags and the play button on one row. */
+@container (min-width: 430px) and (max-width: 559px) { .ipt-box .steps { grid-template-columns: repeat(4, minmax(0, 1fr)) 44px; } }
+/* Small phones: the plain tags need room, so they wrap to two columns with the play
+   button beside them — no crowding, no clipped words. */
+@container (max-width: 429px) {
+  .ipt-box .steps { grid-template-columns: 1fr 1fr 44px; row-gap: 10px; }
+  .ipt-box .steps .step-run { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+}
+
+.ipt-switch { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; }
+.ipt-switch > span { color: hsl(var(--muted-foreground)); }
+.ipt-switch button { height: 32px; padding-inline: 14px; border: 1px solid hsl(var(--border-strong)); font-size: 14px; font-weight: 600; color: hsl(var(--muted-foreground)); }
+.ipt-switch button:first-of-type { border-radius: 6px 0 0 6px; }
+.ipt-switch button:last-of-type { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.ipt-switch button[aria-pressed='true'] { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); }
+@media (hover: hover) { .ipt-switch button[aria-pressed='false']:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground)); } }
+
+.ipt-stage { position: relative; height: clamp(240px, 34cqw, 450px); margin-top: 16px; }
+.ipt-stage canvas, .ipt-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.ipt-marks { position: absolute; inset: 0; pointer-events: none; }
+.ipt-mark { position: absolute; translate: -50% -100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 5px 10px 5px 21px; border: 1px solid hsl(var(--border-strong)); border-radius: 7px; pointer-events: auto; line-height: 1.2; white-space: nowrap; background: hsl(var(--background) / 0.86); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 1px 3px hsl(var(--foreground) / 0.06); }
+.ipt-mark::before { content: ''; position: absolute; left: 9px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--signal)); }
+.ipt-mark b { font-size: 13.5px; font-weight: 600; color: hsl(var(--foreground)); }
+.ipt-mark span { font-size: 12px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.ipt-mark[data-at] { background: hsl(var(--signal)); border-color: hsl(var(--signal)); }
+.ipt-mark[data-at]::before { background: hsl(var(--signal-ink)); }
+.ipt-mark[data-at] b, .ipt-mark[data-at] span { color: hsl(var(--signal-ink)); }
+@media (hover: hover) { .ipt-mark:hover { border-color: hsl(var(--signal)); } }
+
+.ipt-read { display: grid; gap: 16px 36px; margin-top: 18px; padding-top: 14px; border-top: 1px solid hsl(var(--border-strong)); }
+.ipt-figure { display: flex; align-items: baseline; gap: 12px; }
+.ipt-figure strong { font-size: clamp(32px, 4.4cqw, 46px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.ipt-figure span { font-size: 15px; color: hsl(var(--muted-foreground)); }
+.ipt-figure[data-good] strong { color: hsl(var(--primary)); }
+.ipt-say p { font-size: 17px; line-height: 1.5; max-width: 62ch; text-wrap: pretty; }
+
+@container (min-width: 620px) { .ipt-read { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: start; } }
+
+/* On a phone's side the whole bench is on one screen. */
+@media (min-width: 640px) and (max-height: 520px) {
+  .ipt-stage { height: max(160px, 100svh - 300px); margin-top: 6px; }
+}
+@container (max-width: 360px) { .ipt-mark b { font-size: 13px; } .ipt-mark span { font-size: 12px; } }
