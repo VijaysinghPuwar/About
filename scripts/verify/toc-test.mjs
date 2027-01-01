@@ -1,6 +1,6 @@
 // TOC Extractor's page: what it does with a chapter that fails is what the app did, for every
 // save that was recorded; its text is the recorded text; the picture, the numbers and the folder
-// are one moment of one save; and it works without WebGL or with less motion.
+// are one moment of one save; the films play with their parts; and it works without WebGL or with less motion.
 //
 //   node scripts/verify/toc-test.mjs             against http://localhost:4173
 import { Page, sleep } from './cdp.mjs';
@@ -104,7 +104,7 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 1280, height: 7
   for (const n of [2, 4, 6, 17]) await pick(page, n);
   await over(page);
   check(`${at}: nor with more gaps to tell of`, Math.abs(await top('.toc-pick') - before[0]) < 1 && Math.abs(await top('.toc-read') - before[1]) < 1, JSON.stringify([before, await top('.toc-pick'), await top('.toc-read')]));
-  check(`${at}: nothing is wider than the screen`, await page.eval(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.toc *, .toc-read *, .toc-busy *')].every(e => e.closest('.toc-stage') || !e.offsetWidth || e.getBoundingClientRect().right <= innerWidth + 1)`));
+  check(`${at}: nothing is wider than the screen`, await page.eval(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.toc *, .toc-read *, .toc-busy *, .toc-film *')].every(e => e.closest('.toc-stage') || !e.offsetWidth || e.getBoundingClientRect().right <= innerWidth + 1)`));
   check(`${at}: no errors, and nothing asked of anyone else`, !page.errors.length && !page.away.length, JSON.stringify([page.errors, page.away]));
   await page.close();
 }
@@ -153,6 +153,29 @@ for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 1280, height: 7
   await page.close();
 }
 
+// ── the two films: the app at work and the extension, with their parts
+for (const vp of [{ width: 1440, height: 900, dpr: 1 }, { width: 393, height: 659, dpr: 2, mobile: true }, { width: 734, height: 331, dpr: 2, mobile: true }, { width: 820, height: 1180, dpr: 1, mobile: true }]) {
+  const at = `${vp.width}x${vp.height}`, page = await open(vp), phone = Math.min(vp.width, vp.height) < 500;
+  const got = []; page.on('Network.requestWillBeSent', e => { if (e.request.url.endsWith('.mp4')) got.push(e.request.url.split('/').at(-1)); });
+  for (const [name, box, long, parts] of [['app', '.toc-app', 45.44, 5], ['chrome', '.toc-chrome', 16.7, 3]]) {
+    const q = `document.querySelector('${box} video')`, bar = `document.querySelectorAll('${box} li button')`;
+    check(`${at}, ${name}: its film is not asked for before it is seen`, !got.some(f => f.startsWith(name)), got.join());
+    const under = () => page.eval(`document.querySelector('#download').getBoundingClientRect().top + scrollY`), before = await under();
+    await page.eval(`${q}.scrollIntoView({ block: 'center', behavior: 'instant' }), 1`);
+    check(`${at}, ${name}: it plays when it is seen`, await until(page, `!${q}.paused && ${q}.currentTime > 0.2`, 8000));
+    const film = await page.eval(`({ long: ${q}.duration, w: ${q}.videoWidth / ${q}.videoHeight, box: ${q}.clientWidth / ${q}.clientHeight, n: ${bar}.length })`);
+    check(`${at}, ${name}: the right film, as long as its parts, and not stretched`, got.filter(f => f.startsWith(name)).join() === `${name}${phone ? '-small' : ''}.mp4` && Math.abs(film.long - long) < 0.3 && film.n === parts && Math.abs(film.w - film.box) < 0.02, JSON.stringify([got, film]));
+    await page.eval(`${bar}[${parts - 1}].click(), 1`); await sleep(500);
+    const now = await page.eval(`({ t: ${q}.currentTime, on: [...${bar}].findIndex(b => b.hasAttribute('aria-current')), full: [...document.querySelectorAll('${box} li i')].filter(i => i.style.transform === 'scaleX(1)').length, says: document.querySelector('${box} .toc-now [data-on] b').textContent === ${bar}[${parts - 1}].textContent })`);
+    check(`${at}, ${name}: a part that is pressed is the one that runs`, now.t > long * 0.7 && now.on === parts - 1 && now.full === parts - 1 && now.says, JSON.stringify(now));
+    check(`${at}, ${name}: nothing below moved`, Math.abs(await under() - before) < 1);
+    await page.eval(`document.querySelector('${box} [aria-label="Pause the film"]').click(), 1`); await sleep(200);
+    check(`${at}, ${name}: it can be stopped`, await page.eval(`${q}.paused`));
+  }
+  check(`${at}: no errors from the films`, !page.errors.length, page.errors.join());
+  await page.close();
+}
+
 // ── the newest version, whichever that is: GitHub's answer is made up here
 {
   const ENDS = [['Google Chrome', 'chrome-companion.zip'], ['macOS, Apple silicon', 'macos-arm64.dmg'], ['macOS, Intel', 'macos-x64.dmg'], ['Windows', 'windows-x64-setup.exe']], REPO = 'https://github.com/VijaysinghPuwar/TOC_Extractor/releases';
@@ -181,6 +204,10 @@ let t = await told(page); const f = await page.eval(`document.querySelector('.to
 check('less motion: it is there as it ended, and holds still', t.t === t.end && t.book.join() === '1,16' && await page.eval(`document.querySelector('.toc-stage canvas').scene.frames`) === f, JSON.stringify(t));
 await go(page); await sleep(200); t = await told(page);
 check('less motion: saving again is one step', t.t === t.end && t.book.join() === '1,24' && await files(page) === 'The Lighthouse 1-24.txt');
+await page.eval(`document.querySelector('.toc-app video').scrollIntoView({ block: 'center', behavior: 'instant' }), 1`); await sleep(900);
+check('less motion: a film waits to be asked', await page.eval(`document.querySelector('.toc-app video').paused && !document.querySelector('.toc-app video').src`));
+await page.eval(`document.querySelector('.toc-app [aria-label="Play the film"]').click(), 1`);
+check('and then plays', await until(page, `!document.querySelector('.toc-app video').paused`, 8000));
 await page.close();
 page = await open({ width: 393, height: 659, dpr: 2, mobile: true }, `const had = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : had.call(this, k, o); };`);
 await over(page);

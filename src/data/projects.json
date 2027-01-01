@@ -716,7 +716,7 @@
     "featured": false,
     "keyResults": [
       "Run live on 40 books at once across five sites, 2,000 chapters a run. Every saved chapter was checked for gaps, order and doubled text, and 91 were compared word for word with the live page",
-      "About 3,000 tests in C# and 700 in Python, run in CI on Windows, macOS and Linux",
+      "3,181 tests in C# and 707 in Python pass in CI, on Windows, macOS and Linux",
       "Against version 2.2.1 on the same 40 books, average CPU fell from 272% to 142% and peak memory from 8.2 GB to 7.1 GB, in the same time",
       "Follows robots.txt (RFC 9309) and Crawl-delay. The C# and Python code are held to the same decisions by a shared set of cases",
       "All downloads from one site share one pace, so ten books ask no more of it than one",
@@ -741,7 +741,7 @@
     "notes": {
       "constraint": "A chapter can fail partway through a book, and a file that says 1 to 50 but lacks chapter 27 is worse than a shorter one, because nobody notices until they reach the gap.",
       "choice": "The book file only ever holds an unbroken run of chapters and is named for exactly that run. Each chapter is saved on its own as well, so the next save fetches only what is missing. The shorter file is removed once a longer one has all of it.",
-      "tested": "Unit tests cover the rule, and real Chromium against a local test server covers closed tabs, busy sites and checks for people. The book on this page was saved by version 2.6.19 from a sample site on my computer, and the page's own version of the rule is tested against 24 such saves.",
+      "tested": "Unit tests cover the rule, and real Chromium against a local test server covers closed tabs, busy sites and checks for people. Everything shown on this page was done by version 2.6.19 with sample sites on my computer, and the page's own version of the rule is tested against 24 such saves.",
       "limits": "Some checks refuse any browser that a program controls, even after a person clicks them, and then that site cannot be saved. The app is not from the App Store and Chrome loads the extension from a folder, so both take a few extra steps to install."
     }
   },
